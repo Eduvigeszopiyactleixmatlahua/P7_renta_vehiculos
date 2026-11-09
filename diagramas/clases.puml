@@ -1,0 +1,156 @@
+@startuml clases
+skinparam classAttributeIconSize 0
+skinparam dpi 150
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #2F4F6F
+  ArrowColor #2F4F6F
+}
+hide empty members
+title Renta de vehículos — diagrama de clases (esqueleto: INCOMPLETO, debes actualizarlo)
+
+package modelo {
+  abstract class Tarifable <<ABC>> {
+    {static} MONEDA : str
+    {static} IVA : float
+    + cotizar(dias:int) : float
+    + cotizar_con_iva(dias:int) : float
+    # {abstract} _calcular(dias:int) : float
+    {static} + redondear(v:float) : float
+    {classifier} + moneda() : str
+  }
+  class Clave {
+    {static} - _contadores : dict
+    {static} - _candado : Lock
+    {static} + es_valida(t:str) : bool
+    {classifier} + siguiente(prefijo:str) : str
+    {classifier} + registrar(clave:str)
+  }
+  abstract class Vehiculo {
+    - __clave : str
+    # _nombre : str
+    # _precio_base : float
+    + tipo : str <<property>>
+    + {abstract} factor() : float
+    + {abstract} valor_atributo() : int
+    + recargo() : float
+    + copiar() : Vehiculo
+    {static} + crear(prefijo, nombre, precio, valor, clave) : Vehiculo
+  }
+  class Capacidad {
+    + recargo() : float
+    + etiquetas() : list[str]
+  }
+  class ConSeguro {
+    {static} RECARGO : float = ?
+  }
+  class ConGps {
+    {static} RECARGO : float = ?
+  }
+  class Compacto <<CMP>> {
+    # _cilindrada_cc : int  (800..1600)
+    {static} ESCALA : int = ?
+    + factor() : float
+  }
+  class Suv <<SUV>> {
+    # _plazas : int  (5..8)
+    {static} ESCALA : int = ?
+    + factor() : float
+  }
+  class Van <<VAN>> {
+    # _carga_kg : int  (500..3500)
+    {static} ESCALA : int = ?
+    + factor() : float
+    + recargo() : float  ' colisión
+  }
+
+  abstract class Nivel <<Singleton>> {
+    {static} - _instancia : Nivel
+    + __new__(cls) : Nivel
+    + {abstract} descuento() : float
+    {static} + desde_nombre(n:str) : Nivel
+  }
+  class Basico
+  class Plata
+  class Oro
+  class Conductor <<CON>> {
+    - __clave : str
+    # _nombre, _correo
+    {classifier} + desde_texto(t:str) : Conductor
+    + descuento() : float
+  }
+  class Contrato <<CTR>> {
+    {static} TRANSICIONES : dict
+    - __estado : str
+    - __lineas : list[Linea]
+    # _candado : Lock
+    + alertada : bool
+    + agregar(vehiculo, dias) : Linea
+    + cambiar_estado(nuevo:str)
+    + subtotal() / descuento() / total()
+    + __getstate__() / __setstate__()
+  }
+  class "Contrato.Linea" as Linea {
+    - __contenedora : Contrato
+    - __vehiculo : Vehiculo
+    - __dias : int
+    + importe() : float
+  }
+  class Flotilla {
+    - __vehiculos : dict[str, Vehiculo]
+    + agregar(*vehiculos) : int
+    + buscar(**criterios) : list
+    + ordenados(por, descendente) : list
+    + resumen_por_tipo() : dict
+  }
+}
+package funcional {
+  class Regla {
+    + __call__(vehiculo) : bool
+    + y(o) / o(o) / negar() : Regla
+  }
+}
+package concurrencia {
+  abstract class TareaPeriodica {
+    - _alto : Event
+    + run() / detener()
+    + {abstract} ejecutar()
+  }
+}
+package servicio {
+  class ServicioFlotilla <<fachada>> {
+    {static} PLAZO = 7
+    + __enter__() / __exit__()
+    + revisar() : tuple[int,int]
+    + conteo_por_estado() / ingresos_por_tipo() / top_vehiculos()
+  }
+  class "ServicioFlotilla.Monitor" as Monitor
+}
+package eventos {
+  abstract class Oyente {
+    + {abstract} notificar(e, d)
+  }
+}
+
+Tarifable <|-- Vehiculo
+Capacidad <|-- ConSeguro
+Capacidad <|-- ConGps
+Vehiculo <|-- Compacto
+Vehiculo <|-- Suv
+Vehiculo <|-- Van
+Nivel <|-- Basico
+Nivel <|-- Plata
+Nivel <|-- Oro
+Conductor --> "1" Nivel
+Contrato --> "1" Conductor
+Linea --> "1" Vehiculo
+Flotilla o-- "0..*" Vehiculo
+Vehiculo ..> Clave
+TareaPeriodica <|-- Monitor
+Monitor --> ServicioFlotilla : servicio
+ServicioFlotilla --> Flotilla
+ServicioFlotilla --> "0..*" Oyente
+Regla ..> Vehiculo
+note "Faltan: capacidades de cada subtipo,\nrelación transacción–línea y anidamiento\ndel monitor. Complétalos en tu entrega." as N1
+@enduml
