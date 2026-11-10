@@ -11,4 +11,10 @@ PROYECTO = "Renta de vehículos"
 def info() -> dict[str, str]:
     """Metadatos del proyecto mostrados por la UI y el README."""
     # TODO E01: implementar `info`
-    raise NotImplementedError
+    #Verificar claves que debe contener
+    return {
+        "proyecto": PROYECTO,
+        "version": "0.1.0",
+        "lenguaje": "Python 3.13"
+    }
+    #raise NotImplementedError
