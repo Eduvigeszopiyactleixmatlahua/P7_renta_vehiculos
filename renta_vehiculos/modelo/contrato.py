@@ -23,12 +23,20 @@ class Tarifable(ABC):
             ValueError: si ``dias`` es menor que 1.
         """
         # TODO E02: implementar `Tarifable.cotizar`
-        raise NotImplementedError
+        #modelo responsable de mantener las reglas de negocio, interfaz decide como comunicar los errores del usuario
+        if type(dias) is not int or dias < 1:
+            raise ValueError("Los días deben ser un entero mayor o igual a 1")
+        return self.redondear(self._calcular(dias))
+        #raise NotImplementedError
 
     def cotizar_con_iva(self, dias: int) -> float:
         """Cotización con IVA, redondeada a dos decimales."""
         # TODO E02: implementar `Tarifable.cotizar_con_iva`
-        raise NotImplementedError
+        #raise NotImplementedError
+        subtotal = self.cotizar(dias)
+        total = subtotal * (1+ self.IVA)
+
+        return self.redondear(total)
 
     @abstractmethod
     def _calcular(self, dias: int) -> float:
@@ -38,10 +46,12 @@ class Tarifable(ABC):
     def redondear(valor: float) -> float:
         """Redondea a dos decimales (no depende de la instancia)."""
         # TODO E02: implementar `Tarifable.redondear`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return round(valor, 2)
 
     @classmethod
     def moneda(cls) -> str:
         """Devuelve la moneda declarada en la clase (construccion09bis.py)."""
         # TODO E02: implementar `Tarifable.moneda`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return cls.MONEDA
