@@ -21,35 +21,59 @@ class Vehiculo(Tarifable):
     def __init__(self, nombre: str, precio_base: float, clave: str | None = None) -> None:
         """Inicializa nombre, precio base y clave (se genera si es ``None``)."""
         # TODO E04: implementar `Vehiculo.__init__`
-        raise NotImplementedError
+        #raise NotImplementedError
+        self.nombre = nombre
+        self.precio_base = precio_base
+
+        if clave is None:
+            self.__clave = Clave.siguiente(self.PREFIJO)
+        else:
+            if (not Clave.es_valida(clave)
+                or clave[:3] != self.PREFIJO):
+                raise ValueError("La clave no corresponde al tipo de vehículo")
+
+            Clave.registrar(clave)
+            self.__clave = clave
+
 
     @property
     def clave(self) -> str:
         """Identidad inmutable (solo lectura)."""
         # TODO E04: implementar `Vehiculo.clave`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return self.__clave
 
     @property
     def nombre(self) -> str:
         """Nombre descriptivo, no vacío."""
         # TODO E04: implementar `Vehiculo.nombre`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return self._nombre
 
     @nombre.setter
     def nombre(self, valor: str) -> None:
         # TODO E04: implementar `Vehiculo.nombre`
-        raise NotImplementedError
+        #raise NotImplementedError
+        nombre_limpio = valor.strip()
+
+        if not nombre_limpio:
+            raise ValueError("El nombre no puede estar vacío")
+        self._nombre = nombre_limpio
 
     @property
     def precio_base(self) -> float:
         """Precio base por día, estrictamente positivo."""
         # TODO E04: implementar `Vehiculo.precio_base`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return self._precio_base
 
     @precio_base.setter
     def precio_base(self, valor: float) -> None:
         # TODO E04: implementar `Vehiculo.precio_base`
-        raise NotImplementedError
+        #raise NotImplementedError
+        if valor  <= 0:
+            raise ValueError("El precio base debe ser mayor que cero")
+        self._precio_base = float(valor)
 
     @property
     def tipo(self) -> str:
@@ -71,7 +95,12 @@ class Vehiculo(Tarifable):
     def _calcular(self, dias: int) -> float:
         """Tarifa del subtipo por ``dias`` (fórmula: §6 del DOCX, por deducir)."""
         # TODO E04: implementar `Vehiculo._calcular`
-        raise NotImplementedError
+        #raise NotImplementedError
+        subtotal = self.precio_base * dias
+        importe_factor = subtotal * self.factor()
+        total = importe_factor * (1 + self.recargo())
+
+        return total
 
     def copiar(self) -> "Vehiculo":
         """Crea un objeto equivalente con clave NUEVA (identidad distinta)."""
