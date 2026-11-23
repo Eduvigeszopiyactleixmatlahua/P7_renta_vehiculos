@@ -6,9 +6,9 @@ y cómo lo comprobaste. Sin bitácora, todo código se considera no declarado.
 
 ## 1. Registro de interacciones
 
-| # | Fecha | Grupo | Herramienta | Qué pediste (resumen del prompt) | Qué aceptaste / rechazaste / modificaste y por qué | Evidencia de verificación (prueba, mypy, traza, ejecución) |
-|---|---|---|---|---|---|---|
-| 1 | | | | | | |
+| # | Fecha      | Grupo | Herramienta | Qué pediste (resumen del prompt) | Qué aceptaste / rechazaste / modificaste y por qué | Evidencia de verificación (prueba, mypy, traza, ejecución) |
+|---|------------|-------|-------------|--------------------------|---|---|
+| 1 | 09-11-2026 | E01   | ChatGPT     |                          | | |
 
 ## 2. Contraejemplos: errores del LLM que detectaste (mínimo 3)
 
@@ -34,4 +34,4 @@ colisión, descuentos, transiciones, tabla `lineas`): procedimiento seguido y pr
 
 Declaro que puedo explicar y modificar, sin asistencia, cada línea de este repositorio.
 
-Nombre: ______________________  Número de control: ____________  Fecha: __________
+Nombre: Eduviges Sitlali Zopiyactle Ixmatlahua  Número de control: M20011349  Fecha: 09/11/2026
