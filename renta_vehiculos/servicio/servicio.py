@@ -1,7 +1,48 @@
-"""E15–E16 y E12. Fachada única del dominio Renta de vehículos.
+"""E12, E15 Y E16. Fachada del dominio Renta de Vehículos.
 
-Referencias: p23_contexto3.py (``__enter__``/``__exit__``), jerarquia13.py
-(clase anidada ``Monitor``), thread07.py (hilo como clase), construccion09.py.
+Este módulo define la clase Servicio Flotilla, encargada
+de centralizar las operaciones principales del sistema de renta,
+la gestión de contratos, la emisión de eventos y la supervisión
+periódica de las transacciones.
+
+En el TODO E12 se implementa un monitor de concurrencia
+mediante una clase anidada llamada Monitor, que hereda de
+TareaPeriodica para ejecutar revisiones en un hilo independiente.
+
+El monitor aplica las siguientes reglas de negocio:
+
+    1. Cancelar contratos en estado ABIERTA que no contengan
+       líneas y tengan al menos un día de antigüedad.
+
+    2. Emitir una única alerta para contratos en estado
+       EN_CURSO cuya antigüedad supere el plazo establecido.
+
+    3. Registrar el indicador de alerta para evitar
+       notificaciones repetidas y permitir su persistencia.
+
+    4. Ejecutar las revisiones periódicamente y permitir
+       la detención cooperativa del hilo.
+
+El módulo utiliza un reloj inyectable para realizar mediante
+los casos de uso, la persistencia, los eventos, los reportes
+y la administración del ciclo de vida del servicio.
+
+Conceptos aplicados:
+- Programación orientada a objetos.
+    - Abstracción y herencia.
+    - Polimorfismo mediante sobrescritura de métodos.
+    - Clases anidadas.
+    - Patrón de diseño Facade.
+    - Concurrencia mediante threading.Thread.
+    - Sincronización mediante threading.Lock.
+    - Detención cooperativa de hilos.
+    - Inyección de dependencias.
+
+Referencias:
+    p23_contexto3.py: Métodos especiales __enter__ y __exit__.
+    jerarquia13.py: Definición y utilización de clases anidadas.
+    thread07.py: Implementación de hilos mediante herencia.
+    construccion09.py: Construcción e inicialización de objetos.
 """
 
 import threading
@@ -27,28 +68,99 @@ from ..persistencia.repositorios import (
 
 
 class ServicioFlotilla:
-    """Fachada: casos de uso, eventos, monitor y reportes."""
+    """Coordina las operaciones principales del sistema de renta.
+
+    Actúa como una fachada que centraliza los casos de uso
+    relacionados con vehículos, conductores y contratos.
+
+    También administra los oyentes de eventos, la
+    sincronización de operaciones y el monitos periódico.
+
+    Attributes:
+        PLAZO (ClassVar[int]): Plazo de referencia para
+            detectar contratos que requieren una alerta.
+        catalogo (Flotilla): Catálogo de vehículos del servicio.
+    """
 
     PLAZO: ClassVar[int] = 7
     """Días máximos que una contrato puede permanecer EN_CURSO."""
 
     class Monitor(TareaPeriodica):
-        """Hilo vigilante: clase anidada con referencia explícita a su servicio."""
+        """Supervisa periódicamente los contratos del servicio.
+
+        Hereda de TareaPeriodica para ejecutar revisiones
+        es un hilo independiente.
+
+        Mantiene una referencia explícita al servicio y
+        registra la cantidad de revisiones ejecutadas.
+
+        Attributes:
+            _servicio (ServicioFlotilla): Servicio cuyos
+                 contratos serán supervisados.
+            ejecuciones (int): Cantidad de revisiones
+                completadas por el monitor.
+        """
 
         def __init__(self, servicio: "ServicioFlotilla", periodo: float) -> None:
+            """Inicializa el monitopr periódico de contratos.
+
+            Configura el hilo mediante el constructor de
+            TareaPeriodica, conserva la referencia al servicio
+            y establece el contador inicial de revisiones.
+
+            Args:
+                servico (ServicioFlotilla): Servicio cuyos
+                    contratos serán supervisados.
+                periodo (float): Intervalo entre revisones,
+                    expresado en segundos.
+
+            Raises:
+                ValueError: Si el periodo es menor o igual
+                    a cero, según la validación de TareaPeriodica.
+            """
             # TODO E12: implementar `ServicioFlotilla.Monitor.__init__`
-            raise NotImplementedError
+            #raise NotImplementedError
+            super().__init__(periodo=periodo, nombre="monitor")
+            self._servicio = servicio
+            self.ejecuciones = 0
 
         def ejecutar(self) -> None:
+            """Realiza una revisiójn periódica de los contratos.
+
+            Invoca el método revisar() del servicio asociado
+            para comprobar cancelaciones y alertas.
+
+            Incrementa el contador de ejecuciones cuando
+            la revisión termina correctamente.
+            """
             # TODO E12: implementar `ServicioFlotilla.Monitor.ejecutar`
-            raise NotImplementedError
+            #raise NotImplementedError
+            self._servicio.revisar()
+            self.ejecuciones += 1
 
     def __init__(
         self,
         ruta_bd: str = ":memory:",
         reloj: Callable[[], date] = date.today,
     ) -> None:
-        """``reloj`` inyectable para pruebas deterministas."""
+        """Inicializa el servicio de renta de vehículos.
+
+        Configura la ubicacuón de la base de datos y almacena
+        una función de reloj inyectable para obtener fechas
+        durante las operaciones del sistema.
+
+        Inicializa la colección de oyentes, el candado de
+        sincronización, la referencia al monitor y el
+        catálogo de vehículos.
+
+        Args:
+            ruta_bd (str): Ruta de la base de datos SQLite.
+                por defecto, ":memory:" para utilizar una
+                base de datos en memoria.
+            reloj (Callable[[], date]): Función sin argumentos
+                que devuelve la fecha actual. Por defecto,
+                date.today.
+        """
         self._ruta_bd = ruta_bd
         self._reloj = reloj
         self._oyentes: list[Oyente] = []
