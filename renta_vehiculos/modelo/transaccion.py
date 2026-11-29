@@ -401,5 +401,23 @@ class Contrato:
         raise NotImplementedError
 
     def __str__(self) -> str:
+        """Devuelve una representación textual del contrato.
+
+        Incluye la clave, el conductor responsable, la fecha,
+        el estado actual y la cantidad de líneas de renta.
+
+        Permite mostrar información descriptiva del contrato
+        mediante las funciones print() y str().
+
+        Returns:
+            str: Cadena con la información general del contrato.
+        """
         # TODO E07: implementar `Contrato.__str__`
-        raise NotImplementedError
+        #raise NotImplementedError
+        return (
+            f"Contrato: {self.clave} | "
+            f"Conductor: {self.conductor.nombre} | "
+            f"Fecha: {self.fecha.isoformat()} | "
+            f"Estado: {self.estado} | "
+            f"Líneas: {len(self.lineas)}"
+        )
