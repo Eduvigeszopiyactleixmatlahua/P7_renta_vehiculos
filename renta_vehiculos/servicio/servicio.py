@@ -102,7 +102,7 @@ class ServicioFlotilla:
         """
 
         def __init__(self, servicio: "ServicioFlotilla", periodo: float) -> None:
-            """Inicializa el monitopr periódico de contratos.
+            """Inicializa el monitor periódico de contratos.
 
             Configura el hilo mediante el constructor de
             TareaPeriodica, conserva la referencia al servicio
@@ -228,25 +228,121 @@ class ServicioFlotilla:
 
     # ---------------------------------------------------------------- monitor
     def revisar(self) -> tuple[int, int]:
-        """Reglas del monitor; devuelve (canceladas, alertas emitidas).
+        """Revisa los contratos y aplica las reglas del monitor.
 
-        1. ABIERTA sin líneas con antigüedad >= 1 día → CANCELADA.
-        2. EN_CURSO con antigüedad > PLAZO y sin alerta previa → alerta ÚNICA
-           (el indicador ``alertada`` se persiste).
+        Cancela los contratos ABIERTA que no contienen líneas
+        y tienen al menos un día de antigüedad.
+
+        Emite una alerta única para contratos EN_CURSO cuya
+        antigüedad supera el plazo establecido y que todavía
+        no han sido alertados.
+
+        Persiste los cambios en SQLite y notifica los eventos
+        correspondientes a los oyentes registrados.
+
+        Returns:
+            tuple[int, int]: Tupla con la cantidad de contratos
+                cancelados y de alertas emitidas, respectivamente.
         """
         # TODO E12: implementar `ServicioFlotilla.revisar`
-        raise NotImplementedError
+        #raise NotImplementedError
+        canceladas = 0
+        alertas = 0
+        eventos: list[tuple[str, str]] = []
+        hoy = self._reloj()
+
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+
+            for contrato in contratos:
+                antiguedad = contrato.antiguedad(hoy)
+
+                if(
+                    contrato.estado == Contrato.ABIERTA
+                    and not contrato.lineas
+                    and antiguedad >= 1
+                ):
+                    contrato.cambiar_estado(Contrato.CANCELADA)
+                    self._repo_contratos.guardar(contrato)
+
+                    canceladas += 1
+                    eventos.append(("CANCELACION", contrato.clave))
+
+
+                elif (
+                        contrato.estado == Contrato.EN_CURSO
+                        and antiguedad > self.PLAZO
+                        and not contrato._alertada
+                ):
+                    contrato._alertada = True
+                    self._repo_contratos.guardar(contrato)
+
+                    alertas += 1
+                    eventos.append(("ALERTA", contrato.clave))
+
+        for evento, detalle in eventos:
+            self._emitir(evento, detalle)
+
+        return canceladas, alertas
+
 
     def iniciar_monitor(self, periodo: float = 60.0) -> None:
+        """Inicia la supervisión periódica de los contratos.
+
+        Crea un monitor asociado al servicio y lo ejecuta
+        en el hilo independiente.
+
+        Evita iniciar un segundo monitor si ya existe
+        uno que se encuentra activo.
+
+        Args:
+            periodo (float): Intervalo en segundos entre
+                las revisiones. Por defecto, 60.0.
+
+        Raises:
+            ValueError: Si el periodo es menor o igual a cero.
+        """
         # TODO E12: implementar `ServicioFlotilla.iniciar_monitor`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            if self._monitor is not None and self._monitor.is_alive():
+                return
+
+            self._monitor = ServicioFlotilla.Monitor(self, periodo)
+            self._monitor.start()
 
     def detener_monitor(self) -> None:
+        """Solicita la detención del monitor de contratos.
+
+        Utiliza el mecanismo de detención cooperativa
+        heredado de TareaPeriodica para finalizar el hilo.
+
+        Si el monitor termina correctamente, elimina
+        la referencia al monitor activo.
+        """
         # TODO E12: implementar `ServicioFlotilla.detener_monitor`
-        raise NotImplementedError
+        #raise NotImplementedError
+        monitor = self._monitor
+
+        if monitor is None:
+            return
+
+        monitor.detener()
+
+        if not monitor.is_alive():
+            self._monitor = None
 
     @property
     def monitor(self) -> "ServicioFlotilla.Monitor | None":
+        """Devuelve el monitor asociado al servicio.
+
+        Permite consultar el objeto encargado de realizar
+        las revisiones periódicas de contratos.
+
+        Returns:
+            ServicioFlotilla.Monitor | None: Monitor asociado
+                al servicio, o None si no hay uno disponible.
+        """
         return self._monitor
 
     # ---------------------------------------------------------------- respaldo
