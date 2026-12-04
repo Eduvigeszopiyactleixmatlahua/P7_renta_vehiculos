@@ -230,7 +230,7 @@ class Capacidad:
         return []
 
 class ConSeguro(Capacidad):
-    """Representa la capacida de navegación GPS de un vehículo.
+    """Representa la capacidad de navegación GPS de un vehículo.
 
     Agrega un recargo a la tarifa de renta y una etiqueta
     que permite identificar la presencia de esta capacidad.
@@ -248,9 +248,9 @@ class ConSeguro(Capacidad):
         return ConSeguro.RECARGO + super().recargo()
 
     def etiquetas(self) -> list[str]:
-        """Devuelve una lista vacía como base de las etiquetas de capacidades.
+        """Agrega la etiqueta del seguro como base de las etiquetas de capacidades.
         Returns:
-            lista[str]: Lista vacía que permite acumular las etiquetas
+            list[str]: Lista vacía que permite acumular las etiquetas
                 de las capacidades adicionales.
         """
         return ["con_seguro", * super().etiquetas()]
@@ -283,7 +283,7 @@ class ConGps(Capacidad):
         return ["con_gps", * super().etiquetas()]
 
 class Compacto(ConSeguro, Vehiculo):
-    """Representa un vehículoo compacto con capacidad de seguro.
+    """Representa un vehículo compacto con capacidad de seguro.
 
     Hereda las características generales de Vehiculo y la
     capacidad de seguro de ConSeguro.
@@ -297,7 +297,7 @@ class Compacto(ConSeguro, Vehiculo):
     ESCALA: ClassVar[int] = 4000
 
     def __init__(self, nombre: str, precio_base: float, cilindrada_cc: int, clave: str | None = None) -> None:
-        """Inicializa un vehículo compacto con sus caractrísticas.
+        """Inicializa un vehículo compacto con sus características.
 
         Args:
             nombre (str): Nombre descriptivo del vehículo.
@@ -305,7 +305,7 @@ class Compacto(ConSeguro, Vehiculo):
             cilindrada_cc (int): cilindrada del motor en centímetros
                 cúbicos, entre 800 y 1600.
             clave (str | None): Clave existente del vehículo.
-                si es None, se genera una nueva clase.
+                si es None, se genera una nueva clave.
 
         Raises:
             ValueError: Si la cilindrada está fuera del rango
@@ -334,7 +334,7 @@ class Compacto(ConSeguro, Vehiculo):
                 cúbicos, entre 800 y 1600.
 
         Raises:
-            ValueError: Si la cilindrada no es un númeero entero
+            ValueError: Si la cilindrada no es un número entero
                  o se encuentra fuera del rango permitido.
         """
         if type(valor) is not int or not self.MINIMO  <= valor  <= self.MAXIMO:
@@ -423,7 +423,7 @@ class Suv(ConGps,Vehiculo):
         """Calcula el factor de tarifa según el número de plazas de la SUV.
 
         Returns:
-            float: Fator multiplicativo calculado a partir
+            float: Factor multiplicativo calculado a partir
                 del número de plazas y la constante ESCALA.
         """
         return 1 + self.plazas / self.ESCALA
