@@ -163,8 +163,6 @@ class Vehiculo(Tarifable):
             Vehiculo: Nueva instancia del mismo subtipo
                 con una clave distinta a la original.
         """
-        # TODO E05: implementar `Vehiculo.copiar`
-        #raise NotImplementedError
         return Vehiculo.crear(
             self.tipo,
             self.nombre,
@@ -193,8 +191,6 @@ class Vehiculo(Tarifable):
             ValueError: si el prefijo es desconocido o los datos
                 del vehículo no cumplen las validaciones.
         """
-        # TODO E05: implementar `Vehiculo.crear`
-        #raise NotImplementedError
         match prefijo:
             case "CMP":
                 return Compacto(nombre, precio_base, valor, clave)
@@ -206,14 +202,14 @@ class Vehiculo(Tarifable):
                 raise ValueError(f"Prefijo de vehículo desconocido: {prefijo}")
 
     def __str__(self) -> str:
+        """Devuelve la clave, el nombre y el precio base diario del vehículo."""
         return f"{self.clave} {self.nombre} (${self.precio_base:.2f}/día)"
-
 
 class Capacidad:
     """Define el comportamiento base de las capacidades del vehículo.
 
     Proporciona valores neutros para los recargos y las etiquetas,
-    finalizadno la cadena de llamadas cooperativas mediante super().
+    finalizando la cadena de llamadas cooperativas mediante super().
     """
 
     def recargo(self) -> float:
@@ -233,7 +229,6 @@ class Capacidad:
         """
         return []
 
-
 class ConSeguro(Capacidad):
     """Representa la capacida de navegación GPS de un vehículo.
 
@@ -241,16 +236,15 @@ class ConSeguro(Capacidad):
     que permite identificar la presencia de esta capacidad.
     """
 
-
-    RECARGO: ClassVar[float] = 0.12  # TODO E05: valor por deducir de los ejemplos (§6)
+    RECARGO: ClassVar[float] = 0.12
 
     def recargo(self) -> float:
-        """Calcula el recargo acumulado por la capacidad de GPS.
-        
+        """Calcula el recargo acumulado por la capacidad de seguro.
+
         Returns:
-            float: Suma del"""
-        # TODO E05: implementar `ConSeguro.recargo`
-        #raise NotImplementedError
+            float: Suma del recargo del seguro y los recargos
+                heredados mediante la cadena de super().
+        """
         return ConSeguro.RECARGO + super().recargo()
 
     def etiquetas(self) -> list[str]:
@@ -259,19 +253,16 @@ class ConSeguro(Capacidad):
             lista[str]: Lista vacía que permite acumular las etiquetas
                 de las capacidades adicionales.
         """
-        # TODO E05: implementar `ConSeguro.etiquetas`
-        #raise NotImplementedError
         return ["con_seguro", * super().etiquetas()]
-
 
 class ConGps(Capacidad):
     """Representa la capacidad de navegación GPS de un vehículo.
 
-    Agrega un recargo a la tarifa de renta y una etiqueta
-    que permite identificar la presencia de esta capacidad.
+    Agrega un recargo a la tarifa de renta y proporciona
+    una etiqueta que identifica la presencia de esta capacidad.
     """
 
-    RECARGO: ClassVar[float]  = 0.03 # TODO E05: valor por deducir de los ejemplos (§6)
+    RECARGO: ClassVar[float]  = 0.03
 
     def recargo(self) -> float:
         """Calcula el recargo acumulado por la capacidad de GPS.
@@ -280,8 +271,6 @@ class ConGps(Capacidad):
             float: Suma del recargo del GPS y los recargos
                 heredados según la cadena de super().
         """
-        # TODO E05: implementar `ConGps.recargo`
-        #raise NotImplementedError
         return ConGps.RECARGO + super().recargo()
 
     def etiquetas(self) -> list[str]:
@@ -291,10 +280,7 @@ class ConGps(Capacidad):
             list[str]: Lista que contiene la etiqueta "con_gps
                 y las etiquetas de las demás capacidades.
         """
-        # TODO E05: implementar `ConGps.etiquetas`
-        #raise NotImplementedError
         return ["con_gps", * super().etiquetas()]
-
 
 class Compacto(ConSeguro, Vehiculo):
     """Representa un vehículoo compacto con capacidad de seguro.
@@ -305,12 +291,10 @@ class Compacto(ConSeguro, Vehiculo):
     Su atributo característico es la cilindrada del motor,
     expresada en centímetros cúbicos, entre 800 y 1600.
     """
-    # TODO E05: declarar las capacidades que hereda y su orden (§6 y prueba 05)
-
     PREFIJO: ClassVar[str] = "CMP"
     MINIMO: ClassVar[int] = 800
     MAXIMO: ClassVar[int] = 1600
-    ESCALA: ClassVar[int] = 4000 # TODO E05: valor por deducir de los ejemplos (§6)
+    ESCALA: ClassVar[int] = 4000
 
     def __init__(self, nombre: str, precio_base: float, cilindrada_cc: int, clave: str | None = None) -> None:
         """Inicializa un vehículo compacto con sus caractrísticas.
@@ -328,8 +312,6 @@ class Compacto(ConSeguro, Vehiculo):
                 permitido, el nombre está vacío, el precio no es
                 positivo o la clave es inválida.
         """
-        # TODO E05: implementar `Compacto.__init__`
-        #raise NotImplementedError
         self.cilindrada_cc = cilindrada_cc
         super().__init__(nombre, precio_base, clave)
 
@@ -341,8 +323,6 @@ class Compacto(ConSeguro, Vehiculo):
             int: Cilindrada del motor en centímetros cúbicos,
                 con un valor entre 800 y 1600.
         """
-        # TODO E05: implementar `Compacto.cilindrada_cc`
-        #raise NotImplementedError
         return self._cilindrada_cc
 
     @cilindrada_cc.setter
@@ -357,8 +337,6 @@ class Compacto(ConSeguro, Vehiculo):
             ValueError: Si la cilindrada no es un númeero entero
                  o se encuentra fuera del rango permitido.
         """
-        # TODO E05: implementar `Compacto.cilindrada_cc`
-        #raise NotImplementedError
         if type(valor) is not int or not self.MINIMO  <= valor  <= self.MAXIMO:
             raise ValueError(
                 "La cilindrada debe estar entre 800 y 1600"
@@ -372,8 +350,6 @@ class Compacto(ConSeguro, Vehiculo):
             float: Factor multiplicado calculado a partir de
                 la cilindrada del motor y la constante ESCALA.
         """
-        # TODO E05: implementar `Compacto.factor`
-        #raise NotImplementedError
         return 1 + self._cilindrada_cc / self.ESCALA
 
     def valor_atributo(self) -> int:
@@ -383,8 +359,6 @@ class Compacto(ConSeguro, Vehiculo):
             int: Cilindrada del motor en centímetros cúbicos,
                 utilizada para la persistencia del vehículo.
         """
-        # TODO E05: implementar `Compacto.valor_atributo`
-        #raise NotImplementedError
         return self.cilindrada_cc
 
 class Suv(ConGps,Vehiculo):
@@ -396,12 +370,10 @@ class Suv(ConGps,Vehiculo):
     Su atributo característico es el número de plazas,
     que debe encontrarse entre 5 y 8.
     """
-    # TODO E05: declarar las capacidades que hereda y su orden (§6 y prueba 05)
-
     PREFIJO: ClassVar[str] = "SUV"
     MINIMO: ClassVar[int] = 5
     MAXIMO: ClassVar[int] = 8
-    ESCALA: ClassVar[int] = 10 # TODO E05: valor por deducir de los ejemplos (§6)
+    ESCALA: ClassVar[int] = 10
 
     def __init__(self, nombre: str, precio_base: float, plazas: int, clave: str | None = None) -> None:
         """Inicializa una camioneta SUV con sus características.
@@ -419,8 +391,6 @@ class Suv(ConGps,Vehiculo):
                 el nombre está vacío, el precio no es positivo
                 o la clave es inválida.
         """
-        # TODO E05: implementar `Suv.__init__`
-        #raise NotImplementedError
         self.plazas = plazas
         super().__init__(nombre, precio_base, clave)
 
@@ -432,8 +402,6 @@ class Suv(ConGps,Vehiculo):
             int: Número de plazas del vehículo,
                 con un valor entre 5 y 8.
         """
-        # TODO E05: implementar `Suv.plazas`
-        #raise NotImplementedError
         return self._plazas
 
     @plazas.setter
@@ -447,8 +415,6 @@ class Suv(ConGps,Vehiculo):
             ValueError: Si el valor no es un número entero
                 o está fuera del rango permitido.
         """
-        # TODO E05: implementar `Suv.plazas`
-        #raise NotImplementedError
         if type(valor) is not int or not self.MINIMO  <= valor  <= self.MAXIMO:
             raise ValueError("Las plazas deben estar entre 5 y 8")
         self._plazas = valor
@@ -460,8 +426,6 @@ class Suv(ConGps,Vehiculo):
             float: Fator multiplicativo calculado a partir
                 del número de plazas y la constante ESCALA.
         """
-        # TODO E05: implementar `Suv.factor`
-        #raise NotImplementedError
         return 1 + self.plazas / self.ESCALA
 
     def valor_atributo(self) -> int:
@@ -471,8 +435,6 @@ class Suv(ConGps,Vehiculo):
             int: Número de plazas de vehículo, utilizando
                 para su persistencia.
         """
-        # TODO E05: implementar `Suv.valor_atributo`
-        #raise NotImplementedError
         return self.plazas
 
 class Van(ConSeguro, ConGps, Vehiculo):
@@ -484,13 +446,10 @@ class Van(ConSeguro, ConGps, Vehiculo):
     Su atributo característico es la capacidad de carga,
     expresada en kilogramos, entre 500 y 3500.
     """
-
-    # TODO E05: declarar las capacidades que hereda y su orden (§6 y prueba 05)
-
     PREFIJO: ClassVar[str] = "VAN"
     MINIMO: ClassVar[int] = 500
     MAXIMO: ClassVar[int] = 3500
-    ESCALA: ClassVar[int] = 5000 # TODO E05: valor por deducir de los ejemplos (§6)
+    ESCALA: ClassVar[int] = 5000
 
     def __init__(self, nombre: str, precio_base: float, carga_kg: int, clave: str | None = None) -> None:
         """Inicializa una van con sus características de renta y carga.
@@ -508,8 +467,6 @@ class Van(ConSeguro, ConGps, Vehiculo):
                     el nombre está vacío, el precio no es positivo
                     o la clave es inválida.
             """
-        # TODO E05: implementar `Van.__init__`
-        #raise NotImplementedError
         self.carga_kg = carga_kg
         super().__init__(nombre, precio_base, clave)
 
@@ -521,8 +478,6 @@ class Van(ConSeguro, ConGps, Vehiculo):
             int: Capacidad de carga del vehículo, con un
                 valor entre 500 y 3500 kilogramos.
         """
-        # TODO E05: implementar `Van.carga_kg`
-        #raise NotImplementedError
         return self._carga_kg
 
     @carga_kg.setter
@@ -537,8 +492,6 @@ class Van(ConSeguro, ConGps, Vehiculo):
             ValueError: Si la carga no es un número entero
                 o se encuentra fuera del rango permitido.
         """
-        # TODO E05: implementar `Van.carga_kg`
-        #raise NotImplementedError
         if type(valor) is not int or not self.MINIMO  <= valor  <= self.MAXIMO:
             raise ValueError(
                 "La carga debe estar entre 500 y 3500 kg"
@@ -552,8 +505,6 @@ class Van(ConSeguro, ConGps, Vehiculo):
             float: Factor multiplicativo calculado a partir
                 de la capacidad de carga y la constante ESCALA.
         """
-        # TODO E05: implementar `Van.factor`
-        #raise NotImplementedError
         return 1 + self.carga_kg / self.ESCALA
 
     def valor_atributo(self) -> int:
@@ -563,8 +514,6 @@ class Van(ConSeguro, ConGps, Vehiculo):
             int: Capacidad de carga expresada en kilogramos,
                 utilizada para la persistencia del vehículo.
         """
-        # TODO E05: implementar `Van.valor_atributo`
-        #raise NotImplementedError
         return self.carga_kg
 
     def recargo(self) -> float:
@@ -577,6 +526,4 @@ class Van(ConSeguro, ConGps, Vehiculo):
             float: Suma de los recargos correspondientes al
                 seguro y al GPS, expresada como proporción decimal.
         """
-        # TODO E05: implementar `Van.recargo`
-        #raise NotImplementedError
         return ConSeguro.RECARGO + ConGps.RECARGO
