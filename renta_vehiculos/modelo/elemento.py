@@ -29,8 +29,6 @@ class Vehiculo(Tarifable):
             ValueError: Si el nombre está vacío, el precio no es
             positivo o la clave es inválida.
         """
-        # TODO E04: implementar `Vehiculo.__init__`
-        #raise NotImplementedError
         self.nombre = nombre
         self.precio_base = precio_base
 
@@ -52,8 +50,6 @@ class Vehiculo(Tarifable):
         Returns:
             str: Clave del vehículo en formato PPP-0000.
         """
-        # TODO E04: implementar `Vehiculo.clave`
-        #raise NotImplementedError
         return self.__clave
 
     @property
@@ -63,8 +59,6 @@ class Vehiculo(Tarifable):
         Returns:
             str: Nombre del vehículo almacenado en la instancia.
         """
-        # TODO E04: implementar `Vehiculo.nombre`
-        #raise NotImplementedError
         return self._nombre
 
     @nombre.setter
@@ -76,8 +70,6 @@ class Vehiculo(Tarifable):
         Raises:
             ValueError: Si el nombre está vacío o contiene solo espacios.
         """
-        # TODO E04: implementar `Vehiculo.nombre`
-        #raise NotImplementedError
         nombre_limpio = valor.strip()
 
         if not nombre_limpio:
@@ -91,8 +83,6 @@ class Vehiculo(Tarifable):
         Returns:
             float: Precio de renta por día, mayor que cero.
         """
-        # TODO E04: implementar `Vehiculo.precio_base`
-        #raise NotImplementedError
         return self._precio_base
 
     @precio_base.setter
@@ -105,8 +95,6 @@ class Vehiculo(Tarifable):
         Raises:
             ValueError: Si el precio base es menor o igual a cero.
         """
-        # TODO E04: implementar `Vehiculo.precio_base`
-        #raise NotImplementedError
         if valor  <= 0:
             raise ValueError("El precio base debe ser mayor que cero")
         self._precio_base = float(valor)
@@ -159,8 +147,6 @@ class Vehiculo(Tarifable):
         Returns:
             float: Importe calculado antes del redondeo final.
         """
-        # TODO E04: implementar `Vehiculo._calcular`
-        #raise NotImplementedError
         subtotal = self.precio_base * dias
         importe_factor = subtotal * self.factor()
         total = importe_factor * (1 + self.recargo())
