@@ -19,7 +19,7 @@ class Vehiculo(Tarifable):
     PREFIJO: ClassVar[str] = ""
 
     def __init__(self, nombre: str, precio_base: float, clave: str | None = None) -> None:
-        """Inicializa los atributos conumes de un vehículo.
+        """Inicializa los atributos comunes de un vehículo.
         Args:
             nombre (str): Nombre descriptivo del vehículo.
             precio_base (float): Precio de renta por día, mayor que cero
@@ -119,7 +119,7 @@ class Vehiculo(Tarifable):
 
     @abstractmethod
     def factor(self) -> float:
-        """Define el factor multiplicativo de la tarifca del vehículo.
+        """Define el factor multiplicativo de la tarifa del vehículo.
 
         Returns:
             float: Factor calculado según las características
@@ -132,7 +132,7 @@ class Vehiculo(Tarifable):
 
         Returns:
             int: Valor del atributo específico del subtipo,
-                utilizando para su persistencia.
+                utilizado para su persistencia.
         """
 
     def _calcular(self, dias: int) -> float:
@@ -182,7 +182,7 @@ class Vehiculo(Tarifable):
             precio_base (float): Precio de renta por día, mayor que cero.
             valor (int): Atributo característico del subtipo:
                 cilindrada, plazas o capacidad de carga.
-            clave (str | None): Clave existente deñ vehículo.
+            clave (str | None): Clave existente del vehículo.
                 Si es None, se genera una nueva clave.
         Returns:
             Vehiculo: Nueva instancia de Compacto, Suv o Van
