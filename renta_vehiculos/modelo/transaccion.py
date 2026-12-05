@@ -391,14 +391,38 @@ class Contrato:
         return Tarifable.redondear(importe_final)
 
     def __getstate__(self) -> dict[str, object]:
-        """Excluye el candado (no serializable), equivalente a ``transient``."""
+        """Prepara el estado el contrato para su serialización.
+
+        Obtiene una copia de los atributos del contrato y
+        excluye el candado de sincronización, porque los
+        objetos threading.Lock no puede serializarse
+        mediante pickle.
+
+        Returns:
+            dict[str, object]: Diccionario con los atributos
+                serializables del contrato.
+        """
         # TODO E14: implementar `Contrato.__getstate__`
-        raise NotImplementedError
+        #raise NotImplementedError
+        estado = self.__dict__.copy()
+        estado.pop("_candado", None)
+        return estado
 
     def __setstate__(self, estado: dict[str, object]) -> None:
-        """Restaura atributos y crea un candado nuevo."""
+        """Restaura el estado de un contrato deserializado.
+
+        Recupera los atributos almacenados durante la
+        serialización y crea un nuevo candado para permitir
+        operaciones concurrentes sobre el contrato.
+
+        Args:
+            estado (dict[str, object]): Diccionario con los
+                atributos recuperados del respaldo.
+        """
         # TODO E14: implementar `Contrato.__setstate__`
-        raise NotImplementedError
+        #raise NotImplementedError
+        self.__dict__.update(estado)
+        self._candado = threading.Lock()
 
     def __str__(self) -> str:
         """Devuelve una representación textual del contrato.

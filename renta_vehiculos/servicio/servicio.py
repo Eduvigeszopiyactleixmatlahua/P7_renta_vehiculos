@@ -54,7 +54,7 @@ from typing import ClassVar
 
 from ..concurrencia.tarea import TareaPeriodica
 from ..eventos.oyentes import Oyente
-from ..modelo.actor import Conductor
+from ..modelo.actor import Conductor, Nivel
 from ..modelo.catalogo import Flotilla
 from ..modelo.elemento import Vehiculo
 from ..modelo.transaccion import Contrato
@@ -177,8 +177,45 @@ class ServicioFlotilla:
 
     # ---------------------------------------------------------------- ciclo de vida
     def __enter__(self) -> "ServicioFlotilla":
+        """Inicializa los recursos del servicio de renta.
+
+        Abre la conexión SQLite y crea los repositorios
+        necesarios para administrar vehículos, conductores
+        y contrato.
+
+        Recupera los vehículos almacenados en la base de datos
+        y los incorpora al catálogo de la flotilla.
+
+        Permite utilizar el servicio mediante un bloque with.
+
+        Returns:
+            ServicioFlotilla: Instancia actual del servicio
+                con sus recursos inicializados.
+        """
         # TODO E15: implementar `ServicioFlotilla.__enter__`
-        raise NotImplementedError
+        #raise NotImplementedError
+        self._con = abrir(self._ruta_bd)
+
+        try:
+            self._repo_vehiculos = RepositorioVehiculo(self._con)
+            self._repo_conductores = RepositorioConductor(self._con)
+
+            self._repo_contratos = RepositorioContrato(
+                self._con,
+                self._repo_vehiculos,
+                self._repo_conductores,
+            )
+
+            self.catalogo = Flotilla(*self._repo_vehiculos.todos())
+            # Recuperar las claves existentes y actualizar sus contadores.
+            self._repo_conductores.todos()
+            self._repo_contratos.todos()
+
+        except Exception:
+            self._con.close()
+            raise
+
+        return self
 
     def __exit__(
         self,
@@ -186,53 +223,405 @@ class ServicioFlotilla:
         valor: BaseException | None,
         traza: TracebackType | None,
     ) -> None:
-        # TODO E15: implementar `ServicioFlotilla.__exit__`
-        raise NotImplementedError
+        """Libera los recursos utilizados por el servicio.
 
+        Se ejecuta automáticamente al finalizar un bloque with,
+        tanto si las operaciones terminan correctamente como
+        si ocurre una excepción.
+
+        Detiene el monitor periódico cuando está presente
+        y cierra la conexión con la base de datos SQLite.
+
+        Args:
+            tipo (type[BaseException] | None): Tipo de excepción
+                producida durante la ejecución del bloque.
+            valor (BaseException | None): Instancia de la
+                excepción ocurrida, o None si no hubo error.
+            traza (TracebackType | None): Información de la
+                traza de ejecución de la excepción, o None
+                cuando el bloque finaliza normalmente.
+        """
+        # TODO E15: implementar `ServicioFlotilla.__exit__`
+        #raise NotImplementedError
+        try:
+            if self._monitor is not None:
+                self.detener_monitor()
+        finally:
+            self._con.close()
     # ---------------------------------------------------------------- eventos
     def suscribir(self, oyente: Oyente) -> None:
+        """Registra un oyente para recibir eventos del servicio.
+
+        Agrega un objeto Oyente a la lista de observadores
+        que serán notificados cuando ocurra un evento
+        relacionado con el sistema de renta.
+
+        Args:
+            oyente (Oyente): Observador que desea recibir
+                las notificaciones generadas por el servicio.
+        """
         # TODO E15: implementar `ServicioFlotilla.suscribir`
-        raise NotImplementedError
+        #raise NotImplementedError
+        self._oyentes.append(oyente)
 
     def _emitir(self, evento: str, detalle: str) -> None:
-        # TODO E15: implementar `ServicioFlotilla._emitir`
-        raise NotImplementedError
+        """Notifica un evento a todos los oyentes registrados.
 
+        Recorre la colección de observadores del servicio
+        e invaca el método notificar() de cada uno.
+
+        Permite comunicar acontecimientos del sistema
+        sin depender de las clases concretas de los oyentes.
+
+        Args:
+            evento (str): Nombre del acontecimiento ocurrido.
+            detalle (str): Información asociada al evento.
+        """
+        # TODO E15: implementar `ServicioFlotilla._emitir`
+        #raise NotImplementedError
+        for oyente in tuple(self._oyentes):
+            oyente.notificar(evento, detalle)
     # ---------------------------------------------------------------- casos de uso
     def registrar_vehiculo(self, vehiculo: Vehiculo) -> None:
+        """Registra un vehículo en la base de datos y la flotilla.
+
+        Alamacena el vehículo mediante su repositorio SQLite
+        y lo incorpora al catálogo de vehículos del servicio.
+
+        Utiliza un candado para sincronizar las operaciones
+        de registro y emite un evento de alta al finalizar.
+
+        Args:
+            vehiculo (Vehiculo): Vehículo que se desea registrar.
+
+        Raises:
+            ValueError: Si la clave del vehículo ya está registrada
+            en el catálogo.
+        """
         # TODO E15: implementar `ServicioFlotilla.registrar_vehiculo`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            if any(
+                actual.clave == vehiculo.clave
+                for actual in self.catalogo.todos()
+            ):
+                raise ValueError("El vehículo ya está registrado")
+
+            self._repo_vehiculos.guardar(vehiculo)
+            self.catalogo.agregar(vehiculo)
+
+        self._emitir("ALTA", vehiculo.clave)
 
     def registrar_conductor(self, conductor: Conductor) -> None:
+        """Registra un conductor en la base de datos SQLite.
+
+        Guarda o actualiza la información del conductor
+        mediante su repositorio especializado.
+
+        Sincroniza el acceso al repositorio y emite un evento
+        de alta después de completar el registro.
+
+        Args:
+            conductor (Conductor): Conductor que se desea
+                registrar o actualizar en la base de datos.
+        """
         # TODO E15: implementar `ServicioFlotilla.registrar_conductor`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            self._repo_conductores.guardar(conductor)
+
+        self._emitir("ALTA", conductor.clave)
+
+    def editar_vehiculo(
+            self,
+            clave: str,
+            nombre: str,
+            precio: float,
+            valor: int
+    ) -> None:
+        """Actualiza un vehículo conservando su clave original."""
+        with self._candado:
+            anterior = self.catalogo.obtener(clave)
+
+            if self._repo_vehiculos.tiene_contratos(clave):
+                raise ValueError(
+                    "El vehículo tiene contratos asociados."
+                )
+
+            nuevo = Vehiculo.crear(
+                anterior.tipo,
+                nombre,
+                precio,
+                valor,
+                clave
+            )
+
+            self._repo_vehiculos.guardar(nuevo)
+            self.catalogo.quitar(clave)
+            self.catalogo.agregar(nuevo)
+
+        self._emitir(
+            "EDICION",
+            f"Vehículo {clave}: "
+            f"{anterior.nombre} -> {nuevo.nombre}; "
+            f"tarifa {anterior.precio_base:.2f} -> "
+            f"{nuevo.precio_base:.2f} MXN; "
+            f"especificación {anterior.valor_atributo()} -> "
+            f"{nuevo.valor_atributo()}."
+        )
+
+    def eliminar_vehiculo(self, clave: str) -> None:
+        """Elimina un vehículo sin contratos asociados."""
+        with self._candado:
+            vehiculo = self.catalogo.obtener(clave)
+
+            if self._repo_vehiculos.tiene_contratos(clave):
+                raise ValueError(
+                    "No se puede eliminar un vehículo "
+                    "asociado a un contrato."
+                )
+
+            self._repo_vehiculos.eliminar(clave)
+            self.catalogo.quitar(clave)
+
+        self._emitir(
+            "BAJA",
+            f"Vehículo eliminado: {clave} - {vehiculo.nombre}."
+        )
+
+    def editar_conductor(
+            self,
+            clave: str,
+            nombre: str,
+            correo: str,
+            nivel: str
+    ) -> None:
+        """Actualiza los datos de un conductor registrado."""
+        with self._candado:
+            anterior = self._repo_conductores.obtener(clave)
+
+            if anterior is None:
+                raise ValueError("Conductor no encontrado")
+
+            if self._repo_conductores.tiene_contratos(clave):
+                raise ValueError(
+                    "El conductor tiene contratos asociados."
+                )
+
+            nuevo = Conductor(
+                nombre,
+                correo,
+                Nivel.desde_nombre(nivel),
+                clave
+            )
+
+            self._repo_conductores.guardar(nuevo)
+
+        self._emitir(
+            "EDICION",
+            f"Conductor {clave}: "
+            f"{anterior.nombre} -> {nuevo.nombre}; "
+            f"nivel {anterior.nivel} -> {nuevo.nivel}; "
+            "correo actualizado."
+        )
+
+    def eliminar_conductor(self, clave: str) -> None:
+        """Elimina un conductor sin contratos asociados."""
+        with self._candado:
+            conductor = self._repo_conductores.obtener(clave)
+
+            if conductor is None:
+                raise ValueError("Conductor no encontrado")
+
+            if self._repo_conductores.tiene_contratos(clave):
+                raise ValueError(
+                    "No se puede eliminar un conductor "
+                    "asociado a un contrato."
+                )
+
+            self._repo_conductores.eliminar(clave)
+
+        self._emitir(
+            "BAJA",
+            f"Conductor eliminado: {clave} - {conductor.nombre}."
+        )
 
     def conductores(self) -> list[Conductor]:
+        """Recupera todos los conductores registrados en SQLite.
+
+        Consulta los registros mediante RepositorioConductor
+        y devuelve los objetos recontruidos desde la base
+        de datos.
+
+        Utiliza el candado del servicio para sincronizar
+        el acceso con otras operaciones protegidas.
+
+        Returns:
+            list[Conductor]: Conductores almacendados
+                en la base de datos. Devuelve una lista
+                vacía cuando no exite registros.
+        """
         # TODO E15: implementar `ServicioFlotilla.conductores`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            return self._repo_conductores.todos()
 
     def abrir(self, clave_conductor: str) -> Contrato:
-        """Abre una contrato con la fecha del reloj inyectado."""
+        """Abre una contrato de renta para un conductor registrado.
+
+        Busca al conductor mediante su repositorio y crea
+        un contrato en estado ABIERTA utilizando la fecha
+        proporcionada por el reloj inyectado.
+
+        Guarda el contrato en SQLite y emite un evento
+        de alta después de completar la operación.
+
+        Args:
+            clave_conductor (str): Clave del conductor
+                que solicita la apertura del contrato.
+
+        Returns:
+            Contrato: Contrato y almacenado en SQLite.
+
+        Raises:
+            KeyError: Si el conductor no está registrado.
+        """
         # TODO E15: implementar `ServicioFlotilla.abrir`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            conductor = self._repo_conductores.obtener(clave_conductor)
+
+            if conductor is None:
+                raise KeyError("Conductor no encontrado")
+
+            contrato = Contrato(
+                conductor=conductor,
+                fecha=self._reloj(),
+            )
+
+            self._repo_contratos.guardar(contrato)
+
+        self._emitir("ALTA", contrato.clave)
+        return contrato
 
     def agregar_linea(self, clave_contrato: str, clave_vehiculo: str, dias: int) -> Contrato:
+        """Agrega una línea de renta a un contrato existente.
+
+        Recupera el contrato y el vehículo indicados,
+        agrega una línea mediante el método Contrato.agregar()
+        y guarda los cambios en SQLite.
+
+        Utiliza el candado del servicio para sincronizar
+        las operaciones.
+
+        Args:
+            clave_contrato (str): Identificador del contrato.
+            clave_vehiculo (str): Identificador del vehículo.
+            dias (int): Cantidad de días de renta.
+
+        Returns:
+            Contrato: Contrato actualizado con la nueva línea.
+
+        Raises:
+            KeyError: Si el contrato o vehículo no existe.
+            ValueError: Si el contrato no está abierto o
+                la cantidad de días es inválida.
+        """
         # TODO E15: implementar `ServicioFlotilla.agregar_linea`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contrato = self._requerir(clave_contrato)
+            vehiculo = self.catalogo.obtener(clave_vehiculo)
+
+            contrato.agregar(vehiculo, dias)
+            self._repo_contratos.guardar(contrato)
+
+        return contrato
 
     def cambiar_estado(self, clave_contrato: str, nuevo: str) -> Contrato:
+        """Cambia el estado de un contrato registrado.
+
+        Recupera el contrato y solicita la transición
+        mediante el método Contrato.cambiar_estado().
+
+        Guarda el actualizado en SQLite y emite
+        un evento para notificar la modificación.
+
+        Args:
+            clave_contrato (str): Identificador del contrato.
+            nuevo (str): Nuevo estado solicitado.
+
+        Returns:
+            Contrato: Contrato con el estado actualizado.
+
+        Raises:
+            KeyError: Si el contrato no existe.
+            ValueError: Si la transición no está permitida.
+        """
         # TODO E15: implementar `ServicioFlotilla.cambiar_estado`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contrato = self._requerir(clave_contrato)
+
+            contrato.cambiar_estado(nuevo)
+            self._repo_contratos.guardar(contrato)
+
+        self._emitir("ESTADO", f"{contrato.clave}:{nuevo}")
+        return contrato
 
     def contratos(self, estado: str | None = None) -> list[Contrato]:
-        """Todas o sólo las del estado indicado."""
+        """Recupera todos los contratos o filtra ppor estado.
+
+        Consulta los contratos almacenados mediante
+        RepositorioContrato y permite seleccionar
+        únicamente aquellos cuyo estado coincida
+        con el valor proporcionado.
+
+        Args:
+            estado (str | None): Estado utilizado para filtrar.
+                Si es  None, se recuperan todos los contratos.
+
+        Returns:
+            list[Contrato]: Contratos encontrados.
+                Devuelve una lista vacía si no hay coincidencias.
+        """
         # TODO E15: implementar `ServicioFlotilla.contratos`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            encontrados = self._repo_contratos.todos()
+
+        if estado is None:
+            return encontrados
+
+        return [
+            contrato
+            for contrato in encontrados
+            if contrato.estado == estado
+        ]
 
     def _requerir(self, clave: str) -> Contrato:
-        # TODO E15: implementar `ServicioFlotilla._requerir`
-        raise NotImplementedError
+        """Recupera un contrato existente mediante su clave.
 
+        Consulta el repositorio de contratos y comprueba
+        que exista un registro con el identificador indicado.
+
+        Args:
+            clave(str): Identificador del contrato solicitado.
+
+        Returns:
+            Contrato: Contrato recuperado de SQLite.
+
+        Raises:
+            KeyError: Si no existe un contrato con esa clave.
+        """
+        # TODO E15: implementar `ServicioFlotilla._requerir`
+        #raise NotImplementedError
+        contrato = self._repo_contratos.obtener(clave)
+
+        if contrato is None:
+            raise KeyError(f"Contrato no encontrado: {clave}")
+
+        return contrato
     # ---------------------------------------------------------------- monitor
     def revisar(self) -> tuple[int, int]:
         """Revisa los contratos y aplica las reglas del monitor.
@@ -354,26 +743,166 @@ class ServicioFlotilla:
 
     # ---------------------------------------------------------------- respaldo
     def respaldar(self, ruta: str | Path) -> int:
+        """Genera un respaldo de los contratos del servicio.
+
+        Recupera todos los contratos almacenados en SQLite
+        y delega su serialización a la función respaldar()
+        del módulo de persistencia.
+
+        Protege la consulta y generación del respaldo
+        mediante el candado del servicio.
+
+        Args:
+            ruta (str | Path): Ubicación del archivo donde
+                se guardará el respaldo de contratos.
+
+        Returns:
+            int: Cantidad de contratos incluidos
+                en el archivo de respaldo.
+        """
         # TODO E14: implementar `ServicioFlotilla.respaldar`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+            return respaldo.respaldar(ruta, contratos)
 
     # ---------------------------------------------------------------- reportes
     def conteo_por_estado(self) -> dict[str, int]:
-        """Número de contratos por estado (los 4 estados siempre presentes)."""
+        """Cuenta los contratos registrados según su estado.
+
+        Consulta los contratos almacenados en SQLitw y
+        clasifica cada uno de acuerdo con su estado actual.
+
+        Incluye siempre los cuatro estados definidos
+        por Contrato, incluso cuando su conteo es cero.
+
+        Returns:
+            dict[str, int]: Diccionario que relaciona cada
+                estado con su cantidad de contratos.
+        """
         # TODO E16: implementar `ServicioFlotilla.conteo_por_estado`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+
+        conteo = {
+            Contrato.ABIERTA: 0,
+            Contrato.EN_CURSO: 0,
+            Contrato.CERRADA: 0,
+            Contrato.CANCELADA: 0,
+        }
+
+        for contrato in contratos:
+            conteo[contrato.estado] += 1
+
+        return conteo
 
     def ingresos_por_tipo(self) -> dict[str, float]:
-        """Suma de importes de contratos CERRADAS agrupada por tipo de vehiculo."""
+        """Calculalos ingresos de contratos cerrados por tipo de vehículo.
+
+        Recupera los contratos almacenados en SQLite y procesa
+        únicamente aquellos cuyo estado es CERRADA.
+
+        Acumula los importes de sus líneas según el tipo de
+        vehículo y aplica el descuento del conductor.
+
+        Los importes finales se redondean a dos decimales.
+
+        Returns:
+            dict[str, float]: Diccionario que relaciona cada tipo
+                de vehículo con el ingreso total correspondiente.
+                Los  tipos sin Ingresos no se incluyen.
+        """
         # TODO E16: implementar `ServicioFlotilla.ingresos_por_tipo`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+
+        ingresos: dict[str, float] = {}
+
+        for contrato in contratos:
+            if contrato.estado != Contrato.CERRADA:
+                continue
+
+            descuento = contrato.conductor.descuento()
+
+            for linea in contrato.lineas:
+                tipo = linea.vehiculo.tipo
+                importe = linea.importe() * (1 - descuento)
+
+                ingresos[tipo] = ingresos.get(tipo, 0.0) + importe
+
+        return {
+            tipo: round(importe, 2)
+            for tipo, importe in ingresos.items()
+        }
 
     def top_vehiculos(self, n: int = 3) -> list[tuple[str, int]]:
-        """Los ``n`` vehiculos más usados (clave, días acumulados), descendente."""
+        """Obtiene los vehículos con más días acumulados de renta.
+
+        Recorre las líneas de todos los contratos alamacenados
+        y suma los días correspondientes a cada vehículo.
+
+        Ordena los resultados de mayor a menor cantidad de días.
+        En caso de empate, utiliza la clave del vehículo como
+        criterio secundario de ordenamiento.
+
+        Args:
+            list[tuple[str, int]]: Lista de tuplas con la clave
+                del vehículo y sus días acumulados.
+                Devuelve una lista vacía si no hay registros
+                o si n es menor o igual a cero.
+        """
         # TODO E16: implementar `ServicioFlotilla.top_vehiculos`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+
+        dias: dict[str, int] = {}
+
+        for contrato in contratos:
+            for linea in contrato.lineas:
+                clave = linea.vehiculo.clave
+
+                dias[clave] = dias.get(clave, 0) + linea.dias
+
+        ordenados = sorted(
+            dias.items(),
+            key=lambda par: (-par[1], par[0]),
+        )
+
+        return ordenados[:max(n, 0)]
 
     def ticket_promedio(self) -> float:
-        """Promedio del total de las contratos CERRADAS (0.0 si no hay)."""
+        """Calcula el importe promedio de los contrsto cerrados.
+
+        Consulta los contratos registrados en SQLite
+        y selecciona únicamente aquellos cuyo estado
+        es CERRADA.
+
+        Suma los imports finales mediante Contrato.total()
+        y divide el resultado entre la cantidad de
+        contratos cerrados.
+
+        Returns:
+            float: Importe promedio de los contratos cerrados,
+            redondeado a dos decimales. Devuelve 0.0
+            cuando no existen contratos cerrados.
+        """
         # TODO E16: implementar `ServicioFlotilla.ticket_promedio`
-        raise NotImplementedError
+        #raise NotImplementedError
+        with self._candado:
+            contratos = self._repo_contratos.todos()
+
+        cerrados = [
+            contrato
+            for contrato in contratos
+            if contrato.estado == Contrato.CERRADA
+        ]
+
+        if not cerrados:
+            return 0.0
+
+        suma = sum(contrato.total() for contrato in cerrados)
+
+        return round(suma / len(cerrados), 2)
