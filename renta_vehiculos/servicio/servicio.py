@@ -135,8 +135,15 @@ class ServicioFlotilla:
             """
             # TODO E12: implementar `ServicioFlotilla.Monitor.ejecutar`
             #raise NotImplementedError
-            self._servicio.revisar()
+            canceladas, alertas = self._servicio.revisar()
             self.ejecuciones += 1
+
+            self._servicio._emitir(
+                "MONITOR",
+                f"Revisión automática #{self.ejecuciones}: "
+                f"{canceladas} cancelaciones, "
+                f"{alertas} alertas."
+            )
 
     def __init__(
         self,
