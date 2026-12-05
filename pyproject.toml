@@ -17,6 +17,12 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["renta_vehiculos*"]
 
+[tool.setuptools.package-data]
+"renta_vehiculos.ui.escritorio" = [
+    "estilo.qss",
+    "assets/*.png"
+]
+
 [tool.pytest.ini_options]
 python_files = ["pruebas_*.py"]
 addopts = "-q"
