@@ -1,9 +1,32 @@
-"""E13. Conexión SQLite, esquema y transacciones como context manager.
+"""E13. Persistencia SQLite y administración de transacciones.
 
-Referencias: p21_contexto1.py y p22_contexto2.py (``@contextmanager``),
-p23_contexto3.py (adquirir y liberar un recurso). Biblioteca: ``sqlite3``
-(estándar). Investigación del estudiante: ``row_factory``, ``PRAGMA``,
-``executemany`` e ``INSERT ... ON CONFLICT`` en la documentación de sqlite3.
+Este módulo proporciona los mecanismos necesarios para
+establecer conexiones con base de datos SQLite y
+administrar operaciones mediante transacciones.
+
+Define el esquema relacional del sistema de renta de
+vehículos, incluyendo las tablas de vehículos, conductores,
+contratos y líneas de renta.
+
+La tabla de líneas representa la relación de composición
+entre un contrato y sus líneas, utilizando claves foráneas
+y restricciones de integridad referencial.
+
+Conceptos aplicdos:
+    - Persistencia de datos mediante sqlite3.
+    - Lenguaje SQL y definición de esquemas DDL.
+    - Llaves primarias y foráneas.
+    - Integridad referencial y restricciones CHECK.
+    - Transacciones y propiedades de atomicidad.
+    - Administradores de contexto mediante contextmanager.
+    - Manejo de excepciones y liberación de recursos.
+
+Referencias:
+    p21_contexto1.py: Administradores de contexto.
+    p22_contexto2.py: Decorador contextmanager.
+    p23_contexto3.py: Adquisición y liberación de recursos.
+    Documentación de sqlite3: row_factory, PRAGMA,
+        executemany e INSERT ON CONFLICT.
 """
 
 import sqlite3
@@ -32,19 +55,88 @@ CREATE TABLE IF NOT EXISTS contratos (
               CHECK (estado IN ('ABIERTA', 'EN_CURSO', 'CERRADA', 'CANCELADA')),
     alertada  INTEGER NOT NULL DEFAULT 0 CHECK (alertada IN (0, 1))
 );
--- TODO E13: diseña la tabla lineas (composición): llave, llaves foráneas,
--- política de borrado y restricciones. Justifícala en el README (§7).
+CREATE TABLE IF NOT EXISTS lineas (
+    id INTEGER PRIMARY KEY,
+    contrato TEXT NOT NULL,
+    vehiculo TEXT NOT NULL,
+    dias INTEGER NOT NULL CHECK (dias  >= 1),
+    FOREIGN KEY (contrato)
+        REFERENCES contratos(clave)
+        ON DELETE CASCADE,
+    FOREIGN KEY (vehiculo)
+        REFERENCES vehiculos(clave)
+
+        ON DELETE RESTRICT
+    );
 """
 
-
 def abrir(ruta: str) -> sqlite3.Connection:
-    """Abre la base, activa llaves foráneas, configura ``row_factory`` y crea el esquema."""
-    # TODO E13: implementar `abrir`
-    raise NotImplementedError
+    """Abre y configura una conexión con una base de datos SQLite.
 
+    Establece la conexión con la ruta indicada, habilita
+    las restricciones de llaves foráneas y configura
+    sqlite3.Row para acceder a las columnas por nombre.
+
+    Ejecuta el esquema DDL para crear las tablas necesarias
+    cuando todavía no existen.
+
+    Args:
+        ruta (str): Ruta del archivo de base de datos SQLite.
+            puede ser ":memory:" para utilizar una base
+            de datos temporal en memoria.
+    Returns:
+        sqlite3.Connection: Conexión configurada y preparada
+            para realizar operaciones SQL.
+
+    Raises:
+        sqlite3.Error: Si ocurre un error al establecer
+            la conexión o al crear el esquema.
+    """
+    # TODO E13: implementar `abrir`
+    #raise NotImplementedError
+    con = sqlite3.connect(ruta, check_same_thread=False)
+
+    try:
+        con.execute("PRAGMA foreign_keys = ON")
+        con.row_factory = sqlite3.Row
+        con.executescript(DDL)
+    except sqlite3.Error:
+        con.close()
+        raise
+
+    return con
 
 @contextmanager
 def transaccion(con: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """Unidad de trabajo: ``commit`` al salir bien, ``rollback`` ante excepción."""
+    """Administra una transacción de base de datos SQLite.
+
+    Utiliza un administrador de contexto para agrupar
+    operaciones SQL dentro de una unidad de trabajo.
+
+    Entrega la conexión mediante yield y confirma los
+    cambios con commit() cuando las operaciones terminan
+    correctamente.
+
+    Si ocurre una excepción, revierte los cambios
+    pendientes mediante rollback() y propaga el error.
+
+    Args:
+        con (sqlite3.Connection): Conexión SQLite sobre
+            la que se ejecutarán las operaciones SQL.
+
+    Yields:
+        sqlite3.Connection: Conexión utilizada para
+            realizar las operaciones de la transacción.
+
+    Raises:
+        Exception: Propaga cualquier excepción ocurrida
+            durante las operaciones del bloque.
+    """
     # TODO E13: implementar `transaccion`
-    raise NotImplementedError
+    #raise NotImplementedError
+    try:
+        yield con
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
