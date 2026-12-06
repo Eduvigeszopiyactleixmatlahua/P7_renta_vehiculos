@@ -167,21 +167,32 @@ class Flotilla:
         """
         # TODO E09: implementar `Flotilla.buscar`
         #raise NotImplementedError
-        permitidos = {"tipo", "texto", "precio_max"}
+        tipo: str | None = None
+        texto: str | None = None
+        precio_max: int | float | None = None
 
-        for criterio in criterios:
-            if criterio not in permitidos:
-                raise ValueError(f"Criterio desconocido: {criterio}")
+        for criterio, valor in criterios.items():
+            match criterio:
+                case "tipo":
+                    if valor is not None and not isinstance(valor, str):
+                        raise ValueError("El tipo debe ser una cadena")
+                    tipo = valor
 
-        tipo = criterios.get("tipo")
-        texto = criterios.get("texto")
-        precio_max = criterios.get("precio_max")
+                case "texto":
+                    if valor is not None and not isinstance(valor, str):
+                        raise ValueError("El texto debe ser una cadena")
+                    texto = valor
 
-        if tipo is not None and not isinstance(tipo, str):
-            raise ValueError("El texto debe ser una cadena")
+                case "precio_max":
+                    if valor is not None and(
+                        isinstance(valor, bool)
+                        or not isinstance(valor, (int, float))
+                    ):
+                        raise ValueError("El precio máximo debe ser numérico")
+                    precio_max = valor
 
-        if precio_max is not None and (isinstance(precio_max, bool) or not isinstance(precio_max, (int, float))):
-            raise ValueError("El precio máximo debe ser numérico")
+                case _:
+                    raise ValueError(f"Criterio desconocido: {criterio}")
 
         encontrados: list[Vehiculo] = []
 
