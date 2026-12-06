@@ -1,0 +1,39 @@
+@startuml paquetes_RuedaLibre_actualizado
+skinparam dpi 96
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam package {
+  BackgroundColor #EAF3FC
+  BorderColor #2F4F6F
+  FontColor #2F4F6F
+}
+skinparam ArrowColor #2F4F6F
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #2F4F6F
+title Rueda Libre — paquetes y dependencias implementadas
+top to bottom direction
+package "renta_vehiculos" {
+  package "ui" as ui {
+    package "escritorio" as escritorio
+  }
+  package "app" as app
+  package "servicio" as servicio
+  package "funcional" as funcional
+  package "persistencia" as persistencia
+  package "eventos" as eventos
+  package "concurrencia" as concurrencia
+  package "modelo" as modelo
+}
+escritorio ..> app : controlador
+app ..> servicio
+app ..> modelo
+app ..> eventos : OyenteCola
+servicio ..> modelo
+servicio ..> eventos
+servicio ..> concurrencia
+servicio ..> persistencia
+funcional ..> modelo
+persistencia ..> modelo
+note right of ui : Sin SQL ni acceso directo\nal servicio o al modelo.
+note bottom of persistencia : SQLite: conexión y repositorios\nPickle: respaldo
+@enduml

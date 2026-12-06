@@ -1,0 +1,70 @@
+@startuml packages_RuedaLibre
+set namespaceSeparator none
+package "renta_vehiculos" as renta_vehiculos {
+}
+package "renta_vehiculos.app" as renta_vehiculos.app {
+}
+package "renta_vehiculos.app.__main__" as renta_vehiculos.app.__main__ {
+}
+package "renta_vehiculos.app.controlador" as renta_vehiculos.app.controlador {
+}
+package "renta_vehiculos.concurrencia" as renta_vehiculos.concurrencia {
+}
+package "renta_vehiculos.concurrencia.tarea" as renta_vehiculos.concurrencia.tarea {
+}
+package "renta_vehiculos.eventos" as renta_vehiculos.eventos {
+}
+package "renta_vehiculos.eventos.oyentes" as renta_vehiculos.eventos.oyentes {
+}
+package "renta_vehiculos.funcional" as renta_vehiculos.funcional {
+}
+package "renta_vehiculos.funcional.reglas" as renta_vehiculos.funcional.reglas {
+}
+package "renta_vehiculos.modelo" as renta_vehiculos.modelo {
+}
+package "renta_vehiculos.modelo.actor" as renta_vehiculos.modelo.actor {
+}
+package "renta_vehiculos.modelo.catalogo" as renta_vehiculos.modelo.catalogo {
+}
+package "renta_vehiculos.modelo.clave" as renta_vehiculos.modelo.clave {
+}
+package "renta_vehiculos.modelo.contrato" as renta_vehiculos.modelo.contrato {
+}
+package "renta_vehiculos.modelo.elemento" as renta_vehiculos.modelo.elemento {
+}
+package "renta_vehiculos.modelo.transaccion" as renta_vehiculos.modelo.transaccion {
+}
+package "renta_vehiculos.persistencia" as renta_vehiculos.persistencia {
+}
+package "renta_vehiculos.persistencia.conexion" as renta_vehiculos.persistencia.conexion {
+}
+package "renta_vehiculos.persistencia.repositorios" as renta_vehiculos.persistencia.repositorios {
+}
+package "renta_vehiculos.persistencia.respaldo" as renta_vehiculos.persistencia.respaldo {
+}
+package "renta_vehiculos.servicio" as renta_vehiculos.servicio {
+}
+package "renta_vehiculos.servicio.servicio" as renta_vehiculos.servicio.servicio {
+}
+package "renta_vehiculos.ui" as renta_vehiculos.ui {
+}
+package "renta_vehiculos.ui.escritorio" as renta_vehiculos.ui.escritorio {
+}
+package "renta_vehiculos.ui.escritorio.__main__" as renta_vehiculos.ui.escritorio.__main__ {
+}
+package "renta_vehiculos.ui.escritorio.ventana" as renta_vehiculos.ui.escritorio.ventana {
+}
+renta_vehiculos.app.__main__ --> renta_vehiculos.app.controlador
+renta_vehiculos.modelo.actor --> renta_vehiculos.modelo.clave
+renta_vehiculos.modelo.catalogo --> renta_vehiculos.modelo.elemento
+renta_vehiculos.modelo.elemento --> renta_vehiculos.modelo.clave
+renta_vehiculos.modelo.elemento --> renta_vehiculos.modelo.contrato
+renta_vehiculos.modelo.transaccion --> renta_vehiculos.modelo.actor
+renta_vehiculos.modelo.transaccion --> renta_vehiculos.modelo.clave
+renta_vehiculos.modelo.transaccion --> renta_vehiculos.modelo.contrato
+renta_vehiculos.modelo.transaccion --> renta_vehiculos.modelo.elemento
+renta_vehiculos.persistencia.repositorios --> renta_vehiculos.persistencia.conexion
+renta_vehiculos.ui.escritorio.__main__ --> renta_vehiculos.app.controlador
+renta_vehiculos.ui.escritorio.__main__ --> renta_vehiculos.ui.escritorio.ventana
+renta_vehiculos.ui.escritorio.ventana --> renta_vehiculos.app.controlador
+@enduml

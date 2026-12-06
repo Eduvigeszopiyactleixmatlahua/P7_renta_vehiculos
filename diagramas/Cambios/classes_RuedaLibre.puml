@@ -1,0 +1,483 @@
+@startuml clases_RuedaLibre_actualizado
+skinparam classAttributeIconSize 0
+skinparam dpi 96
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #2F4F6F
+  ArrowColor #2F4F6F
+}
+hide empty members
+title Rueda Libre — diagrama de clases actualizado
+top to bottom direction
+skinparam nodesep 20
+skinparam ranksep 35
+
+
+' Basado en el esqueleto docente, contrastado con el código Python y la actualización azul pastel.
+' Para lectura ampliada, exportar como SVG. No se limita la escala.
+package modelo {
+  abstract class Nivel <<Singleton>> {
+    {static} + NOMBRE : str = ''
+    {static} # _instancia : 'Nivel | None' = None
+    + __new__() : Nivel
+    {abstract} + descuento() : float
+    {static} + desde_nombre(nombre: str) : Nivel
+    + __str__() : str
+  }
+  class Basico {
+    {static} + NOMBRE = 'BASICO'
+    {static} # _instancia = None
+    + descuento() : float
+  }
+  class Plata {
+    {static} + NOMBRE = 'PLATA'
+    {static} # _instancia = None
+    + descuento() : float
+  }
+  class Oro {
+    {static} + NOMBRE = 'ORO'
+    {static} # _instancia = None
+    + descuento() : float
+  }
+  class Conductor <<CON>> {
+    {static} + PREFIJO : str = 'CON'
+    - __clave : str
+    # _nombre : str
+    # _correo : str
+    # _nivel : Nivel
+    + __init__(nombre: str, correo: str, nivel: Nivel | None=None, clave: str | None=None) : None
+    {static} + desde_texto(texto: str) : Conductor
+    + clave : str <<property>>
+    + nombre : str <<property>>
+    + correo : str <<property>>
+    + nivel : Nivel <<property>>
+    + descuento() : float
+    + __str__() : str
+  }
+  class Flotilla {
+    # _vehiculos : dict[str, Vehiculo]
+    + __init__(*vehiculos: Vehiculo) : None
+    + agregar(*vehiculos: Vehiculo) : int
+    + obtener(clave: str) : Vehiculo
+    + quitar(clave: str) : Vehiculo
+    + todos() : tuple[Vehiculo, ...]
+    + __len__() : int
+    + buscar(**criterios: object) : list[Vehiculo]
+    + ordenados(por: str='nombre', descendente: bool=False) : list[Vehiculo]
+    + resumen_por_tipo() : dict[str, int]
+  }
+  class "Flotilla.resumen_por_tipo.Acumulador" as Acumulador <<clase local>> {
+    + cuentas : dict[str, int]
+    + __init__() : None
+    + sumar(tipo: str) : None
+  }
+  class Clave {
+    {static} # _contadores : dict[str, int]
+    {static} # _candado : threading.Lock
+    {static} + es_valida(texto: str) : bool
+    {static} + siguiente(prefijo: str) : str
+    {static} + registrar(clave: str) : None
+    {static} + reiniciar() : None
+  }
+  abstract class Tarifable <<ABC>> {
+    {static} + MONEDA : str = 'MXN'
+    {static} + IVA : float = 0.16
+    + cotizar(dias: int) : float
+    + cotizar_con_iva(dias: int) : float
+    {abstract} # _calcular(dias: int) : float
+    {static} + redondear(valor: float) : float
+    {static} + moneda() : str
+  }
+  abstract class Vehiculo {
+    {static} + PREFIJO : str = ''
+    - __clave : str
+    # _nombre : str
+    # _precio_base : float
+    + __init__(nombre: str, precio_base: float, clave: str | None=None) : None
+    + clave : str <<property>>
+    + nombre : str <<property>>
+    + precio_base : float <<property>>
+    + tipo : str <<property>>
+    + recargo() : float
+    {abstract} + factor() : float
+    {abstract} + valor_atributo() : int
+    # _calcular(dias: int) : float
+    + copiar() : Vehiculo
+    {static} + crear(prefijo: str, nombre: str, precio_base: float, valor: int, clave: str | None=None) : Vehiculo
+    + __str__() : str
+  }
+  class Capacidad {
+    + recargo() : float
+    + etiquetas() : list[str]
+  }
+  class ConSeguro <<mixin>> {
+    {static} + RECARGO : float = 0.12
+    + recargo() : float
+    + etiquetas() : list[str]
+  }
+  class ConGps <<mixin>> {
+    {static} + RECARGO : float = 0.03
+    + recargo() : float
+    + etiquetas() : list[str]
+  }
+  class Compacto <<CMP>> {
+    {static} + PREFIJO : str = 'CMP'
+    {static} + MINIMO : int = 800
+    {static} + MAXIMO : int = 1600
+    {static} + ESCALA : int = 4000
+    # _cilindrada_cc : int
+    + __init__(nombre: str, precio_base: float, cilindrada_cc: int, clave: str | None=None) : None
+    + cilindrada_cc : int <<property>>
+    + factor() : float
+    + valor_atributo() : int
+  }
+  class Suv <<SUV>> {
+    {static} + PREFIJO : str = 'SUV'
+    {static} + MINIMO : int = 5
+    {static} + MAXIMO : int = 8
+    {static} + ESCALA : int = 10
+    # _plazas : int
+    + __init__(nombre: str, precio_base: float, plazas: int, clave: str | None=None) : None
+    + plazas : int <<property>>
+    + factor() : float
+    + valor_atributo() : int
+  }
+  class Van <<VAN>> {
+    {static} + PREFIJO : str = 'VAN'
+    {static} + MINIMO : int = 500
+    {static} + MAXIMO : int = 3500
+    {static} + ESCALA : int = 5000
+    # _carga_kg : int
+    + __init__(nombre: str, precio_base: float, carga_kg: int, clave: str | None=None) : None
+    + carga_kg : int <<property>>
+    + factor() : float
+    + valor_atributo() : int
+    + recargo() : float
+  }
+  class Contrato <<CTR>> {
+    {static} + PREFIJO : str = 'CTR'
+    {static} + ABIERTA : str = 'ABIERTA'
+    {static} + EN_CURSO : str = 'EN_CURSO'
+    {static} + CERRADA : str = 'CERRADA'
+    {static} + CANCELADA : str = 'CANCELADA'
+    {static} + TRANSICIONES : dict[str, tuple[str, ...]]
+    - __clave : str
+    # _conductor : Conductor
+    # _fecha : date
+    # _estado : str
+    # _lineas : list[Linea]
+    # _alertada : bool
+    # _candado : Lock
+    + __init__(conductor: Conductor, fecha: date, clave: str | None=None, estado: str='ABIERTA', alertada: bool=False) : None
+    + clave : str <<property>>
+    + conductor : Conductor <<property>>
+    + fecha : date <<property>>
+    + estado : str <<property>>
+    + lineas : tuple['Contrato.Linea', ...] <<property>>
+    + agregar(vehiculo: Vehiculo, dias: int) : Contrato.Linea
+    # _restaurar_linea(vehiculo: Vehiculo, dias: int) : None
+    + cambiar_estado(nuevo: str) : None
+    + antiguedad(hoy: date) : int
+    + subtotal() : float
+    + descuento() : float
+    + total() : float
+    + __getstate__() : dict[str, object]
+    + __setstate__(estado: dict[str, object]) : None
+    + __str__() : str
+  }
+  class "Contrato.Linea" as Linea {
+    # _contenedora : Contrato
+    # _vehiculo : Vehiculo
+    # _dias : int
+    + __init__(contenedora: 'Contrato', vehiculo: Vehiculo, dias: int) : None
+    + contenedora : Contrato <<property>>
+    + vehiculo : Vehiculo <<property>>
+    + dias : int <<property>>
+    + importe() : float
+  }
+}
+package funcional {
+  class Regla {
+    # _predicado : Predicado
+    + nombre : str
+    + __init__(predicado: Predicado, nombre: str='regla') : None
+    + __call__(vehiculo: Vehiculo) : bool
+    + y(otra: 'Regla') : Regla
+    + o(otra: 'Regla') : Regla
+    + negar() : Regla
+    + __str__() : str
+  }
+}
+package eventos {
+  abstract class Oyente <<Observer>> {
+    {abstract} + notificar(evento: str, detalle: str) : None
+  }
+  class OyenteMemoria {
+    + eventos : list[tuple[str, str]]
+    + __init__() : None
+    + notificar(evento: str, detalle: str) : None
+  }
+  class OyenteCola {
+    + cola : Queue[tuple[str, str]]
+    + __init__() : None
+    + notificar(evento: str, detalle: str) : None
+    + pendientes() : list[tuple[str, str]]
+  }
+}
+package concurrencia {
+  abstract class TareaPeriodica {
+    # _periodo : float
+    # _evento_detener : Event
+    + __init__(periodo: float, nombre: str='tarea') : None
+    + run() : None
+    + detener(espera: float=2.0) : None
+    {abstract} + ejecutar() : None
+  }
+}
+package persistencia {
+  abstract class Repositorio <<ABC>> {
+    # _con : sqlite3.Connection
+    + __init__(con: sqlite3.Connection) : None
+    {abstract} + guardar(objeto: T) : None
+    {abstract} + obtener(clave: str) : T | None
+    {abstract} + todos() : list[T]
+    {abstract} # _mapear(fila: sqlite3.Row) : T
+  }
+  class RepositorioVehiculo {
+    {static} # _UPSERT : str
+    {static} # _parametros(e: Vehiculo) : tuple[str, str, str, float, int]
+    + guardar(objeto: Vehiculo) : None
+    + tiene_contratos(clave: str) : bool
+    + eliminar(clave: str) : None
+    + guardar_varios(objetos: list[Vehiculo]) : None
+    + obtener(clave: str) : Vehiculo | None
+    + todos() : list[Vehiculo]
+    # _mapear(fila: sqlite3.Row) : Vehiculo
+  }
+  class RepositorioConductor {
+    + guardar(objeto: Conductor) : None
+    + tiene_contratos(clave: str) : bool
+    + eliminar(clave: str) : None
+    + obtener(clave: str) : Conductor | None
+    + todos() : list[Conductor]
+    # _mapear(fila: sqlite3.Row) : Conductor
+  }
+  class RepositorioContrato {
+    # _repo_vehiculos : RepositorioVehiculo
+    # _repo_conductores : RepositorioConductor
+    + __init__(con: sqlite3.Connection, repo_vehiculos: RepositorioVehiculo, repo_conductores: RepositorioConductor) : None
+    + guardar(objeto: Contrato) : None
+    + obtener(clave: str) : Contrato | None
+    + todos() : list[Contrato]
+    # _mapear(fila: sqlite3.Row) : Contrato
+  }
+}
+package servicio {
+  class ServicioFlotilla <<fachada>> {
+    {static} + PLAZO : int = 7
+    # _ruta_bd : str
+    # _reloj : Callable[[], date]
+    # _oyentes : list[Oyente]
+    # _candado : Lock
+    # _monitor : Monitor | None
+    + catalogo : Flotilla
+    # _con : sqlite3.Connection
+    # _repo_vehiculos : RepositorioVehiculo
+    # _repo_conductores : RepositorioConductor
+    # _repo_contratos : RepositorioContrato
+    + __init__(ruta_bd: str=':memory:', reloj: Callable[[], date]=date.today) : None
+    + __enter__() : ServicioFlotilla
+    + __exit__(tipo: type[BaseException] | None, valor: BaseException | None, traza: TracebackType | None) : None
+    + suscribir(oyente: Oyente) : None
+    # _emitir(evento: str, detalle: str) : None
+    + registrar_vehiculo(vehiculo: Vehiculo) : None
+    + registrar_conductor(conductor: Conductor) : None
+    + editar_vehiculo(clave: str, nombre: str, precio: float, valor: int) : None
+    + eliminar_vehiculo(clave: str) : None
+    + editar_conductor(clave: str, nombre: str, correo: str, nivel: str) : None
+    + eliminar_conductor(clave: str) : None
+    + conductores() : list[Conductor]
+    + abrir(clave_conductor: str) : Contrato
+    + agregar_linea(clave_contrato: str, clave_vehiculo: str, dias: int) : Contrato
+    + cambiar_estado(clave_contrato: str, nuevo: str) : Contrato
+    + contratos(estado: str | None=None) : list[Contrato]
+    # _requerir(clave: str) : Contrato
+    + revisar() : tuple[int, int]
+    + iniciar_monitor(periodo: float=60.0) : None
+    + detener_monitor() : None
+    + monitor : ServicioFlotilla.Monitor | None <<property>>
+    + respaldar(ruta: str | Path) : int
+    + conteo_por_estado() : dict[str, int]
+    + ingresos_por_tipo() : dict[str, float]
+    + top_vehiculos(n: int=3) : list[tuple[str, int]]
+    + ticket_promedio() : float
+  }
+  class "ServicioFlotilla.Monitor" as Monitor {
+    # _servicio : ServicioFlotilla
+    + ejecuciones : int
+    + __init__(servicio: 'ServicioFlotilla', periodo: float) : None
+    + ejecutar() : None
+  }
+}
+package app {
+  class Controlador {
+    # _s : ServicioFlotilla
+    + eventos : OyenteCola
+    + __init__(servicio: ServicioFlotilla) : None
+    + vehiculos() : list[Fila]
+    + conductores() : list[Fila]
+    + contratos() : list[Fila]
+    + alta_vehiculo(tipo: str, nombre: str, precio: float, valor: int) : str
+    + alta_conductor(nombre: str, correo: str, nivel: str) : str
+    + editar_vehiculo(clave: str, nombre: str, precio: float, valor: int) : None
+    + eliminar_vehiculo(clave: str) : None
+    + editar_conductor(clave: str, nombre: str, correo: str, nivel: str) : None
+    + eliminar_conductor(clave: str) : None
+    + abrir(clave_conductor: str) : str
+    + agregar(clave_contrato: str, clave_vehiculo: str, dias: int) : None
+    + cambiar(clave_contrato: str, estado: str) : None
+    + revisar() : tuple[int, int]
+    + respaldar(ruta: str | Path) : int
+    + reportes() : dict[str, str]
+    + pendientes() : list[str]
+  }
+}
+package "ui.escritorio" {
+  class Ventana <<PySide6>> {
+    + c : Controlador
+    + stack : QStackedWidget
+    + nav : list[QPushButton]
+    + searches : dict
+    + heading : QLabel
+    + cards : list
+    + home_table : QTableWidget
+    + veh_table : QTableWidget
+    + con_table : QTableWidget
+    + rent_table : QTableWidget
+    + report_table : QTableWidget
+    + estado_monitor : QLabel
+    + log : QTextEdit
+    + timer : QTimer
+    + __init__(controlador: Controlador) : None
+    + pagina(title, subtitle)
+    + boton(layout, name, action)
+    + tabla(headers)
+    + coleccion(title, subtitle, headers, actions)
+    + filtrar(table, value)
+    + llenar(table, rows)
+    + ir(index)
+    + actualizar_manual()
+    + actualizar()
+    + error(exc)
+    + ejecutar(action)
+    + formulario(title, fields, action=None)
+    + combo(values)
+    + seleccionado(tabla, entidad)
+    + alta_vehiculo()
+    + editar_vehiculo()
+    + formulario_vehiculo(fila=None)
+    + alta_conductor()
+    + editar_conductor()
+    + formulario_conductor(fila=None)
+    + confirmar_baja(tabla, entidad, action)
+    + eliminar_vehiculo()
+    + eliminar_conductor()
+    + abrir()
+    + contrato_seleccionado()
+    + agregar()
+    + cambiar()
+    + revisar()
+    + registrar_evento(categoria, detalle)
+    + limpiar_eventos()
+    + sondear()
+    + respaldar()
+    + detener()
+    + closeEvent(event)
+  }
+}
+package "PySide6 / biblioteca externa" {
+  class QMainWindow <<Qt>>
+  class QTimer <<Qt>>
+  class QStackedWidget <<Qt>>
+  class QTableWidget <<Qt>>
+  class QTextEdit <<Qt>>
+  class QLabel <<Qt>>
+  class QPushButton <<Qt>>
+  class QLineEdit <<Qt>>
+  class QDialog <<Qt>>
+  class QIcon <<Qt>>
+  class QPixmap <<Qt>>
+}
+package "Biblioteca estándar" {
+  class "threading.Thread" as Thread <<externa>>
+  class "sqlite3.Connection" as SQLiteConnection <<externa>>
+}
+
+Thread <|-- TareaPeriodica
+Oyente <|-- OyenteMemoria
+Oyente <|-- OyenteCola
+Nivel <|-- Basico
+Nivel <|-- Plata
+Nivel <|-- Oro
+Tarifable <|-- Vehiculo
+Capacidad <|-- ConSeguro
+Capacidad <|-- ConGps
+ConSeguro <|-- Compacto
+Vehiculo <|-- Compacto
+ConGps <|-- Suv
+Vehiculo <|-- Suv
+ConSeguro <|-- Van
+ConGps <|-- Van
+Vehiculo <|-- Van
+Repositorio <|-- RepositorioVehiculo
+Repositorio <|-- RepositorioConductor
+Repositorio <|-- RepositorioContrato
+TareaPeriodica <|-- Monitor
+QMainWindow <|-- Ventana
+Conductor --> "1" Nivel : nivel
+Contrato --> "1" Conductor : conductor
+Contrato "1" *-- "0..*" Linea : líneas
+Linea --> "1" Vehiculo : vehículo
+Flotilla o-- "0..*" Vehiculo : catálogo
+Flotilla ..> Acumulador : clase local
+Vehiculo ..> Clave
+Conductor ..> Clave
+Contrato ..> Clave
+Regla ..> Vehiculo
+ServicioFlotilla *-- "0..1" Monitor : monitor interno
+Monitor --> "1" ServicioFlotilla : servicio
+ServicioFlotilla *-- "1" Flotilla : catálogo
+ServicioFlotilla --> "0..*" Oyente : suscriptores
+ServicioFlotilla *-- RepositorioVehiculo
+ServicioFlotilla *-- RepositorioConductor
+ServicioFlotilla *-- RepositorioContrato
+ServicioFlotilla --> SQLiteConnection
+Repositorio --> SQLiteConnection
+RepositorioVehiculo ..> Vehiculo
+RepositorioConductor ..> Conductor
+RepositorioContrato ..> Contrato
+RepositorioContrato --> RepositorioVehiculo
+RepositorioContrato --> RepositorioConductor
+Controlador --> "1" ServicioFlotilla : servicio inyectado
+Controlador *-- "1" OyenteCola : eventos
+Ventana --> "1" Controlador : c
+Ventana *-- "1" QTimer : sondeo
+Ventana --> QStackedWidget : stack
+Ventana --> QTableWidget : tablas
+Ventana --> QTextEdit : log
+Ventana --> QLabel : etiquetas
+Ventana --> QPushButton : navegación
+Ventana ..> QLineEdit : búsqueda y formularios
+Ventana ..> QDialog : formularios
+Ventana ..> QIcon : icono
+Ventana ..> QPixmap : logo
+note right of Ventana
+  QTimer consulta pendientes() cada 500 ms.
+  Las pantallas son widgets, no subclases propias.
+end note
+note right of Monitor
+  Clase anidada de ServicioFlotilla.
+  Ejecuta revisar() periódicamente.
+end note
+@enduml

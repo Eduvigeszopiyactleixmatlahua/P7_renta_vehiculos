@@ -1,0 +1,36 @@
+@startuml estados_RuedaLibre
+skinparam dpi 96
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #EAF3FC
+  BorderColor #2F4F6F
+  FontColor #2F4F6F
+  ArrowColor #2F4F6F
+}
+skinparam ArrowColor #2F4F6F
+skinparam noteBackgroundColor #FFF8DC
+skinparam noteBorderColor #2F4F6F
+title Rueda Libre — ciclo de vida del contrato
+state ABIERTA
+state EN_CURSO
+state CERRADA
+state CANCELADA
+[*] --> ABIERTA : abrir contrato
+ABIERTA : agregar(vehiculo, dias) [dias entero >= 1]
+ABIERTA --> EN_CURSO : cambiar_estado(EN_CURSO)\n[al menos una línea]
+ABIERTA --> CANCELADA : cambiar_estado(CANCELADA)
+ABIERTA --> CANCELADA : revisar()\n[sin líneas y antigüedad >= 1 día]\n/ emitir CANCELACION
+EN_CURSO : revisar() [antigüedad > 7 días y no alertada]\n/ marcar alertada, persistir y emitir ALERTA
+EN_CURSO --> CERRADA : cambiar_estado(CERRADA)
+EN_CURSO --> CANCELADA : cambiar_estado(CANCELADA)
+CERRADA --> [*]
+CANCELADA --> [*]
+note right of EN_CURSO
+  La alerta no cambia el estado.
+  Se emite una sola vez por contrato.
+end note
+note bottom of CANCELADA
+  CERRADA y CANCELADA son terminales:
+  no admiten cambios de estado.
+end note
+@enduml
