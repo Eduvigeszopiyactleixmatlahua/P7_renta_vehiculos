@@ -10,14 +10,23 @@ from typing import ClassVar
 
 
 class Clave:
-    """Generador y validador de claves con prefijo de 3 letras y 4 dígitos."""
+    """Gestiona la generación, validación y registro de claves únicas.
+    Las claves utilizan tres letras mayúsculas, un guion
+    y cuatro dígitos numéricos, por ejemplo, VEH-OOO1.
+    """
 
     _contadores: ClassVar[dict[str, int]] = {}
     _candado: ClassVar[threading.Lock] = threading.Lock()
 
     @staticmethod
     def es_valida(texto: str) -> bool:
-        """``True`` si ``texto`` tiene la forma ``ABC-0001``."""
+        """Verifica que una clave tenga el formato establecido.
+        Args:
+            texto (str): clave que se desea validar.
+        Returns:
+            bool: True si la clave tiene tres letras mayúsculas,
+            un guion y cuatro dígitos; False en caso contrario.
+        """
         # TODO E03: implementar `Clave.es_valida`
         #raise NotImplementedError
         return (
@@ -32,10 +41,14 @@ class Clave:
 
     @classmethod
     def siguiente(cls, prefijo: str) -> str:
-        """Devuelve la siguiente clave del prefijo; segura entre hilos.
-
+        """Genera una clave consecutiva a partir e un prefijo.
+        Args:
+            prefijo (str):tres letras mayúsculas que idetifican el tipo de objeto.
+        Returns:
+            str: Clave generada con el formato PPP-0000.
         Raises:
-            ValueError: si el prefijo no son 3 letras mayúsculas.
+            ValueError: si el prefijo no tiene tres letras
+            mayusculas o se agotan las 999 claves disponibles.
         """
         # TODO E03: implementar `Clave.siguiente`
         #raise NotImplementedError
@@ -59,7 +72,11 @@ class Clave:
 
     @classmethod
     def registrar(cls, clave: str) -> None:
-        """Informa una clave existente (p. ej. leída de SQLite) para no repetirla."""
+        """Registra una clave existente para evitar repetir su número.
+        Args:
+            clave (str): Clave existente con el formato PPP-0000.
+        Raises:
+            ValueError: si la clave no cumple con el formato establecido."""
         # TODO E03: implementar `Clave.registrar`
         #raise NotImplementedError
         if not cls.es_valida(clave):
@@ -73,7 +90,9 @@ class Clave:
 
     @classmethod
     def reiniciar(cls) -> None:
-        """Reinicia todos los contadores (uso en pruebas)."""
+        """Reinicia los contadores de claves almacenados en la clase.
+        Elimina los contadores de todos los prefijos para permitir
+        que las pruebas comiencen con una numeración inicial."""
 
         with cls._candado:
             cls._contadores.clear()
