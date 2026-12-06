@@ -9,7 +9,11 @@ PROYECTO = "Renta de vehículos"
 
 
 def info() -> dict[str, str]:
-    """Metadatos del proyecto mostrados por la UI y el README."""
+    """Devuelve la información general del proyecto.
+
+    Returns:
+        dict[str, str]: Diccionario que contiene el nombre del proyecto,
+        su versión y el lenguaje utilizado."""
     # TODO E01: implementar `info`
     #Verificar claves que debe contener
     return {
