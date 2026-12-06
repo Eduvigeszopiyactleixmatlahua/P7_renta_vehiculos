@@ -270,11 +270,8 @@ class Flotilla:
             """
 
             def __init__(self) -> None:
-                """Incrementa el contador de un tipo de vehículo.
-
-                Args:
-                    tipo (str): Tipo de vehículo cuyo contador
-                        se desea incrementar.
+                """Inicializa un diccionario vacío para contabilizar
+                los vehículos agrupados por tipo.
                 """
                 self.cuentas: dict[str, int] = {}
 
