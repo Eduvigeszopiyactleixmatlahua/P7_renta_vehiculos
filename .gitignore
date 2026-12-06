@@ -1,7 +1,29 @@
+
+# Entorno virtual
 .venv/
+
+# Archivos temporales de Python
 __pycache__/
 *.pyc
+
+# Caches de herramientas de calidad
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+
+# Archivos de respaldo
 *.pkl
+
+# Archivos de empaquetado
+build/
+dist/
+*.egg-info/
+
+# Configuracion local del IDE
+.idea/
+
+# Bases de datos temporales
+datos_.db
+datos_alerta_final.db
+datos_pruebas_*.db
+datos_verificacion.db
