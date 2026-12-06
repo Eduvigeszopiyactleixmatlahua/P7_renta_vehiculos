@@ -12,7 +12,7 @@ from typing import ClassVar
 class Clave:
     """Gestiona la generación, validación y registro de claves únicas.
     Las claves utilizan tres letras mayúsculas, un guion
-    y cuatro dígitos numéricos, por ejemplo, VEH-OOO1.
+    y cuatro dígitos numéricos, por ejemplo, VEH-0001.
     """
 
     _contadores: ClassVar[dict[str, int]] = {}
@@ -41,14 +41,18 @@ class Clave:
 
     @classmethod
     def siguiente(cls, prefijo: str) -> str:
-        """Genera una clave consecutiva a partir e un prefijo.
+        """Genera una clave consecutiva a partir de un prefijo.
+
         Args:
-            prefijo (str):tres letras mayúsculas que idetifican el tipo de objeto.
+            prefijo (str): Tres letras mayúsculas que identifican
+                el tipo de objeto.
+
         Returns:
             str: Clave generada con el formato PPP-0000.
+
         Raises:
-            ValueError: si el prefijo no tiene tres letras
-            mayusculas o se agotan las 999 claves disponibles.
+            ValueError: Si el prefijo no tiene tres letras
+                mayúsculas o se agotan las 9999 claves disponibles.
         """
         # TODO E03: implementar `Clave.siguiente`
         #raise NotImplementedError
