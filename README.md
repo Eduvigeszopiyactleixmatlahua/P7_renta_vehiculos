@@ -404,7 +404,7 @@ Las siguientes capturas corresponden a la versión final de escritorio de RUEDA 
 
 #### Panel general
 Presenta un resumen de los vehículos, conductores, contratos e
-indicadores principales de la arrendadora.
+indicadores principales del sistema de renta de vehículos.
 
 ![Panel general](imagenes/inicio.png)
 
@@ -459,6 +459,5 @@ respaldo se haya generado correctamente en la ubicación seleccionada.
 4. Diagrama de clases actualizado en `diagramas/` y archivo `BITACORA_IA.md` completo.
 5. Base de datos `datos.db` con al menos seis vehículos, tres conductores y cuatro contratos, uno por cada estado.
 6. Video de demostración con duración máxima de cinco minutos y defensa oral con modificación en vivo, sin asistencia de IA.
-7. El docente ejecutará su copia original de `pruebas_modelo.py` contra el código del proyecto.
 
 **Referencia:** Booch, G., et al. (2007). *Object-Oriented Analysis and Design with Applications* (3.ª ed.). Addison-Wesley.
