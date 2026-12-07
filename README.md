@@ -56,16 +56,6 @@ Para pruebas funcionales independientes:
 .\.venv\Scripts\python.exe -m renta_vehiculos.ui.escritorio --bd datos_escritorio_prueba.db --demo
 ```
 
-### Demostración del monitor
-
-Para comprobar las alertas automáticas del monitor con un reloj simulado y una base de datos independiente:
-
-```powershell
-.\.venv\Scripts\python.exe -m renta_vehiculos.ui.escritorio --bd datos_alerta_prueba.db --demo --demo-alerta
-```
-
-Esta opción permite comprobar el comportamiento del monitor sin modificar el reloj del sistema ni la base de datos principal.
-
 ### Pruebas de aceptación y calidad
 
 ```powershell
